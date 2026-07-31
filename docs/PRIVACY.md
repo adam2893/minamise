@@ -3,7 +3,7 @@
 **Effective date:** 29 July 2026  
 **App:** Minamise (`com.adamnewbold.minamise`)  
 **Developer:** Adam Newbold  
-**Website:** https://adamnewbold.uk
+**Website:** https://adam2893.github.io/minamise/
 
 This policy describes how Minamise handles information. Minamise is a free, ad-free utility that reduces the file size of video, audio, and images **on your device**.
 

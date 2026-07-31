@@ -2,7 +2,7 @@
 
 **App:** Minamise  
 **Developer:** Adam Newbold  
-**Website:** https://adamnewbold.uk  
+**Website:** https://adam2893.github.io/minamise/  
 **Platform:** iPhone & iPad (iOS 17+)
 
 ---

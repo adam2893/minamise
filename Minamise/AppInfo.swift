@@ -16,12 +16,12 @@ enum AppInfo {
     // MARK: - Public URLs (host docs/PRIVACY.md + docs/SUPPORT.md, then update if needed)
 
     /// Public privacy policy — required by App Store Connect.
-    /// Host `docs/PRIVACY.md` and point this URL at the live page.
-    static let privacyPolicyURL = URL(string: "https://adamnewbold.uk/minamise/privacy")!
+    /// Hosted on GitHub Pages: https://adam2893.github.io/minamise/privacy/
+    static let privacyPolicyURL = URL(string: "https://adam2893.github.io/minamise/privacy/")!
 
     /// Public support page — required by App Store Connect.
-    /// Host `docs/SUPPORT.md` and point this URL at the live page.
-    static let supportURL = URL(string: "https://adamnewbold.uk/minamise/support")!
+    /// Hosted on GitHub Pages: https://adam2893.github.io/minamise/support/
+    static let supportURL = URL(string: "https://adam2893.github.io/minamise/support/")!
 
     /// Optional mailto for in-app contact.
     static let supportEmailURL = URL(string: "mailto:hello@adamnewbold.uk?subject=Minamise%20Support")!
