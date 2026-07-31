@@ -105,8 +105,10 @@ jobs:
 
       - name: Build + upload (fastlane beta)
         env:
-          # Automatic signing team (must match project.yml)
+          CI: "true"
           FASTLANE_TEAM_ID: VAL87J8F7C
+          # sigh / produce
+          FASTLANE_HIDE_GITHUB_ISSUES: "1"
         run: bundle exec fastlane beta
 
       - name: Upload IPA artifact (debug)

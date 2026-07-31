@@ -331,7 +331,82 @@ platform :ios do
   EXT_ID  = "com.adamnewbold.minamise.share"
 
   # Shared gym options: Automatic signing + let Xcode create/download profiles.
+  def asc_auth_xcargs
+    key_path = ENV["ASC_KEY_PATH"] || ENV["APP_STORE_CONNECT_API_KEY_PATH"]
+    key_id = ENV["ASC_KEY_ID"] || ENV["APP_STORE_CONNECT_API_KEY_ID"]
+    issuer = ENV["ASC_ISSUER_ID"] || ENV["APP_STORE_CONNECT_API_ISSUER_ID"]
+    return "" if key_path.to_s.empty? || key_id.to_s.empty? || issuer.to_s.empty?
+    return "" unless File.exist?(key_path)
+
+    require "shellwords"
+    [
+      "-allowProvisioningUpdates",
+      "-allowProvisioningDeviceRegistration",
+      "-authenticationKeyPath", Shellwords.escape(key_path),
+      "-authenticationKeyID", Shellwords.escape(key_id),
+      "-authenticationKeyIssuerID", Shellwords.escape(issuer)
+    ].join(" ")
+  end
+
+  def ensure_app_store_profiles!
+    api_key = load_asc_api_key
+    return unless api_key # local Xcode account may still work without API key
+
+    UI.header("Fetching/creating App Store provisioning profiles via API key")
+    # Main app
+    sigh(
+      api_key: api_key,
+      app_identifier: APP_ID,
+      team_id: TEAM_ID,
+      adhoc: false,
+      force: true,
+      filename: "Minamise_AppStore.mobileprovision"
+    )
+    # Share extension
+    sigh(
+      api_key: api_key,
+      app_identifier: EXT_ID,
+      team_id: TEAM_ID,
+      adhoc: false,
+      force: true,
+      filename: "MinamiseShare_AppStore.mobileprovision"
+    )
+  end
+
   def gym_app_store_options
+    auth = asc_auth_xcargs
+    base_xcargs = auth.empty? ? "-allowProvisioningUpdates" : auth
+
+    # Prefer explicit profiles from sigh when available (CI-friendly).
+    profiles = {}
+    app_prof = ENV["SIGH_PROFILE_PATH"] || lane_context[SharedValues::SIGH_PROFILE_PATH]
+    # sigh overwrites context; read installed profiles by name if present
+    app_mobile = File.expand_path("Minamise_AppStore.mobileprovision", Dir.pwd)
+    ext_mobile = File.expand_path("MinamiseShare_AppStore.mobileprovision", Dir.pwd)
+
+    if File.exist?(app_mobile)
+      name = profile_name_from_mobileprovision(app_mobile)
+      profiles[APP_ID] = name if name
+    end
+    if File.exist?(ext_mobile)
+      name = profile_name_from_mobileprovision(ext_mobile)
+      profiles[EXT_ID] = name if name
+    end
+
+    export_opts = {
+      method: "app-store",
+      teamID: TEAM_ID,
+      uploadSymbols: true,
+      thinning: "<none>"
+    }
+    if profiles.any?
+      export_opts[:signingStyle] = "manual"
+      export_opts[:signingCertificate] = "Apple Distribution"
+      export_opts[:provisioningProfiles] = profiles
+    else
+      export_opts[:signingStyle] = "automatic"
+    end
+
     {
       project: XCODEPROJ,
       scheme: "Minamise",
@@ -340,21 +415,18 @@ platform :ios do
       output_directory: "./build",
       output_name: "Minamise",
       export_method: "app-store",
-      # Automatic signing: Xcode must embed App Store profiles in the IPA.
-      # Do NOT pass an empty provisioningProfiles hash — that produced IPAs
-      # without embedded.mobileprovision (ASC 409).
-      export_options: {
-        method: "app-store",
-        teamID: TEAM_ID,
-        signingStyle: "automatic",
-        uploadSymbols: true,
-        thinning: "<none>"
-      },
-      xcargs: "-allowProvisioningUpdates",
-      export_xcargs: "-allowProvisioningUpdates",
-      skip_profile_detection: false,
+      export_options: export_opts,
+      xcargs: base_xcargs,
+      export_xcargs: base_xcargs,
+      skip_profile_detection: profiles.empty? ? false : true,
       xcodebuild_formatter: xcodebuild_formatter_name
     }
+  end
+
+  def profile_name_from_mobileprovision(path)
+    # Decode CMS plist and read Name
+    xml = `security cms -D -i #{Shellwords.escape(path)} 2>/dev/null`
+    xml[ %r{<key>Name</key>\s*<string>([^<]+)</string>}, 1 ]
   end
 
   desc "Register App IDs + App Group on the Developer Portal (one-time)"
@@ -464,20 +536,26 @@ platform :ios do
 
   desc "Bump build, archive Release, upload to TestFlight"
   lane :beta do
+    setup_ci if ENV["CI"]
     bump_build
+    ensure_app_store_profiles!
     build_app(gym_app_store_options)
     upload_to_testflight(pilot_options)
   end
 
   desc "Bump build, archive Release (ipa only - no upload)"
   lane :archive do
+    setup_ci if ENV["CI"]
     bump_build
+    ensure_app_store_profiles!
     build_app(gym_app_store_options)
     print_versions!
   end
 
   desc "Archive only (no version bump) - useful after fixing signing"
   lane :archive_only do
+    setup_ci if ENV["CI"]
+    ensure_app_store_profiles!
     build_app(gym_app_store_options)
     print_versions!
   end
