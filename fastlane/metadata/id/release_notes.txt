@@ -1,6 +1,5 @@
-Yang baru di 1.0.1
+Yang baru di 1.0.2
 
-• Foto RAW (termasuk Apple ProRAW .dng) kini bisa dikonversi ke JPEG, PNG, dan HEIC — bukan hanya hapus metadata
-• Deteksi format RAW kamera lebih baik
-• Decoding lebih andal saat mengonversi RAW
-• Ekstensi berbagi lebih mengenali RAW dari Foto
+• Perbaikan: konversi gambar (mis. RAW→JPEG) mempertahankan EXIF/GPS saat Hapus metadata mati
+• Metadata video juga dipertahankan dalam kasus itu
+• Saat opsi aktif, tag tetap dihapus

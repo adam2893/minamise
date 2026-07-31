@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 import ImageIO
 import UniformTypeIdentifiers
 import ffmpegkit
@@ -8,14 +7,15 @@ import ObjectiveC
 import os
 
 /// Swift wrapper around the vendored FFmpegKit Objective-C library, with
-/// image conversions handled directly via UIImage + ImageIO (no ffmpeg).
+/// still-image conversions handled via ImageIO (no ffmpeg).
 ///
 /// ffmpeg handles:
 ///   - Video re-encoding (Experimental AV1 via libaom-av1)
 ///   - Audio conversion (MP3 via libmp3lame, Opus, FLAC)
 ///
-/// UIImage/ImageIO handle:
-///   - Image conversions: HEIC/PNG/JPEG/WEBP/BMP/TIFF in → PNG/JPEG/HEIC out
+/// ImageIO handles:
+///   - Image conversions (incl. RAW/ProRAW) → PNG/JPEG/HEIC
+///   - Metadata: preserved unless `profile.stripMetadata` / strip-only profile
 final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
 
     let codecID: String
@@ -289,23 +289,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         }
     }
 
-    // MARK: - Image conversion (UIImage + ImageIO, no ffmpeg)
-
-    /// Load stills including Apple ProRAW / camera RAW via ImageIO when UIImage fails.
-    private static func loadUIImage(from url: URL) -> UIImage? {
-        if let image = UIImage(contentsOfFile: url.path) {
-            return image
-        }
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceShouldCache: true,
-            kCGImageSourceShouldAllowFloat: true,
-        ]
-        guard let cgImage = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary) else {
-            return nil
-        }
-        return UIImage(cgImage: cgImage)
-    }
+    // MARK: - Image conversion (ImageIO, no ffmpeg)
 
     private func imageStream(
         source: URL,
@@ -328,59 +312,45 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                     return
                 }
 
-                guard let image = Self.loadUIImage(from: source) else {
-                    continuation.yield(EncodingProgress.failed(
-                        "can't read image — format unsupported on this device"))
-                    continuation.finish()
-                    return
-                }
-
-                if self.cancelled {
-                    continuation.yield(EncodingProgress.cancelled())
-                    continuation.finish()
-                    return
-                }
-
                 continuation.yield(EncodingProgress.running(fraction: 0.5, message: "Encoding…"))
 
                 let outExt = destination.pathExtension.lowercased()
-                let success: Bool
                 let crf = profile.qualityCRF ?? 50
-                // Pixel rewrite never copies EXIF/GPS — strip is inherent.
                 let strip = profile.stripMetadata || profile.id.isStripOnly
 
+                let utType: UTType
+                let quality: Double?
                 switch outExt {
                 case "png":
-                    success = image.writePNG(to: destination)
+                    utType = .png
+                    quality = nil
                 case "jpg", "jpeg":
-                    // Strip-only: high quality rewrite; convert: map CRF → quality.
-                    let jpegQ: Double
-                    if profile.id.isStripOnly {
-                        jpegQ = 0.92
-                    } else {
-                        jpegQ = max(0.0, min(1.0, 1.0 - Double(crf - 1) / 30.0))
-                    }
-                    success = image.writeJPEG(to: destination, quality: jpegQ)
+                    utType = .jpeg
+                    quality = profile.id.isStripOnly
+                        ? 0.92
+                        : max(0.0, min(1.0, 1.0 - Double(crf - 1) / 30.0))
                 case "heic":
-                    let q: Double
-                    if profile.id.isStripOnly {
-                        q = 0.92
-                    } else {
-                        q = max(0.0, min(1.0, 1.0 - Double(crf) / 100.0))
-                    }
-                    success = UIImage.writeHEIC(
-                        image: image,
-                        to: destination,
-                        quality: q,
-                        stripMetadata: strip
-                    )
+                    utType = .heic
+                    quality = profile.id.isStripOnly
+                        ? 0.92
+                        : max(0.0, min(1.0, 1.0 - Double(crf) / 100.0))
                 case "webp", "bmp", "tif", "tiff", "gif":
-                    // Fallback: write PNG when destination is an odd still format.
-                    success = image.writePNG(to: destination)
+                    // Odd still targets → PNG container.
+                    utType = .png
+                    quality = nil
                 default:
-                    // Strip-only with unknown still extension → try JPEG.
-                    success = image.writeJPEG(to: destination, quality: 0.92)
+                    utType = .jpeg
+                    quality = 0.92
                 }
+
+                try? FileManager.default.removeItem(at: destination)
+                let success = ImageIOTranscoder.convert(
+                    from: source,
+                    to: destination,
+                    type: utType,
+                    lossyQuality: quality,
+                    stripMetadata: strip
+                )
 
                 if self.cancelled {
                     try? FileManager.default.removeItem(at: destination)
@@ -818,49 +788,70 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
     }
 }
 
-// MARK: - UIImage → file helpers
+// MARK: - ImageIO still transcoder
 
-private extension UIImage {
+/// Converts still images with optional EXIF/TIFF/GPS preservation.
+///
+/// Previous path used `UIImage.jpegData` / `pngData`, which **always** dropped
+/// metadata even when “Strip Metadata” was off.
+enum ImageIOTranscoder {
 
-    func writePNG(to url: URL) -> Bool {
-        // pngData() encodes pixels only — no EXIF/GPS from the source UIImage.
-        guard let data = pngData() else { return false }
-        return (try? data.write(to: url, options: .atomic)) != nil
-    }
-
-    func writeJPEG(to url: URL, quality: Double) -> Bool {
-        // jpegData() encodes pixels only — source EXIF is not preserved.
-        guard let data = jpegData(compressionQuality: CGFloat(quality)) else { return false }
-        return (try? data.write(to: url, options: .atomic)) != nil
-    }
-
-    /// Encode a UIImage to HEIC using ImageIO.
-    /// When `stripMetadata` is true (default for privacy toggle), only compression
-    /// quality is written — no EXIF/GPS dictionaries are attached.
-    static func writeHEIC(
-        image: UIImage,
-        to url: URL,
-        quality: Double,
-        stripMetadata: Bool = true
+    /// - Parameters:
+    ///   - stripMetadata: When `true`, write pixels (+ orientation) only.
+    ///     When `false`, copy source properties (EXIF, GPS, TIFF, etc.) via ImageIO.
+    @discardableResult
+    static func convert(
+        from source: URL,
+        to destination: URL,
+        type: UTType,
+        lossyQuality: Double?,
+        stripMetadata: Bool
     ) -> Bool {
-        guard let cgImage = image.cgImage else { return false }
-        let type = UTType.heic.identifier  // "public.heic"
+        let srcOptions: [CFString: Any] = [
+            kCGImageSourceShouldCache: false,
+            kCGImageSourceShouldAllowFloat: true,
+        ]
+        guard let imageSource = CGImageSourceCreateWithURL(source as CFURL, srcOptions as CFDictionary),
+              CGImageSourceGetCount(imageSource) > 0
+        else { return false }
+
+        let typeId = type.identifier as CFString
         guard let dest = CGImageDestinationCreateWithURL(
-            url as CFURL, type as CFString, 1, nil
+            destination as CFURL, typeId, 1, nil
         ) else { return false }
 
-        var props: [CFString: Any] = [
-            kCGImageDestinationLossyCompressionQuality: quality
-        ]
-        // Explicitly avoid attaching orientation/EXIF bags when stripping.
-        // (We never copy source metadata into props either way.)
-        if stripMetadata {
-            props[kCGImagePropertyExifDictionary] = [:]
-            props[kCGImagePropertyGPSDictionary] = [:]
-            props[kCGImagePropertyTIFFDictionary] = [:]
+        var destOpts: [CFString: Any] = [:]
+        if let lossyQuality {
+            destOpts[kCGImageDestinationLossyCompressionQuality] = lossyQuality
         }
 
-        CGImageDestinationAddImage(dest, cgImage, props as CFDictionary)
+        if stripMetadata {
+            // Pixels only — do not copy EXIF/GPS/TIFF bags from the source.
+            let decodeOpts: [CFString: Any] = [
+                kCGImageSourceShouldCache: true,
+                kCGImageSourceShouldAllowFloat: true,
+            ]
+            guard let cgImage = CGImageSourceCreateImageAtIndex(
+                imageSource, 0, decodeOpts as CFDictionary
+            ) else { return false }
+
+            var props: [CFString: Any] = destOpts
+            // Keep orientation so the image isn't sideways after strip.
+            if let srcProps = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any],
+               let orientation = srcProps[kCGImagePropertyOrientation] {
+                props[kCGImagePropertyOrientation] = orientation
+            }
+            CGImageDestinationAddImage(dest, cgImage, props as CFDictionary)
+        } else {
+            // Copy frame + metadata dictionaries from the source (works RAW→JPEG/HEIC).
+            CGImageDestinationAddImageFromSource(
+                dest,
+                imageSource,
+                0,
+                destOpts as CFDictionary
+            )
+        }
+
         return CGImageDestinationFinalize(dest)
     }
 }

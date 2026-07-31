@@ -1,6 +1,6 @@
-What’s New in 1.0.1
+What’s New in 1.0.2
 
-• RAW photos (including Apple ProRAW .dng) now offer Convert to JPEG, PNG, and HEIC — not only Strip Metadata
-• Broader detection for camera RAW formats from Photos and Files
-• More reliable decoding when converting RAW stills
-• Share extension better recognizes RAW images shared from Photos
+• Fixed metadata loss when converting images (e.g. RAW → JPEG) with Strip Metadata off — EXIF, GPS, and camera tags are preserved
+• Video encodes now keep container metadata when Strip Metadata is off
+• Strip Metadata still removes tags when enabled
+• Library Cleaner groundwork for a future update (not user-facing yet)

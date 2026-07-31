@@ -14,6 +14,7 @@
 		16849BC3186AFCB35B2BF0E2 /* DiagnosticsLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF98B430BB3ED0B97E2A400D /* DiagnosticsLog.swift */; };
 		1A969B96A206743F69FB18B2 /* MediaImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD47E21C1FD15307F9E01996 /* MediaImporter.swift */; };
 		1BBDCADBA3E674D64D5F2161 /* libavformat.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2BD7DC9A6FEA0B867E11778E /* libavformat.xcframework */; };
+		1C8B992DA0355259A8FF2BC7 /* ImageIOTranscoderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF804D721537AA71F8E772A /* ImageIOTranscoderTests.swift */; };
 		1CF949D87FD0B683C3085E5D /* MinamiseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F64E587662D0A0FC389AFC /* MinamiseApp.swift */; };
 		1EB0CC333926C4D0196A92C0 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDADBF19BBA1E2853F5F81C0 /* ShareViewController.swift */; };
 		20E274218124FD91956630C1 /* SharedImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65550B343E9999DC5930A22E /* SharedImport.swift */; };
@@ -30,6 +31,7 @@
 		564AA20E901A101C44234E79 /* FFmpegEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1B85EFD38B53BC3E21C927 /* FFmpegEngine.swift */; };
 		57F52CE1C6F49A6AAD9DD0D8 /* SpotlightIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 592179C07ECEB9181FF46981 /* SpotlightIndexer.swift */; };
 		65C827FB29C250F3D50F151B /* MetricKitSubscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5D90D706EEC6B5DAC5DA9E /* MetricKitSubscriber.swift */; };
+		65E72F6FCF4CD28B6F386BE8 /* PhotoLibraryProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE0D19AA2C8E9C0F9EB1E9C /* PhotoLibraryProbe.swift */; };
 		6738E37F9E8FBA65F907359D /* libavformat.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2BD7DC9A6FEA0B867E11778E /* libavformat.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		6FBC8509D252D61755BD12A1 /* libavcodec.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C16E42475E927935F960635 /* libavcodec.xcframework */; };
 		773BC07D958A4ED78B47FB58 /* BatchJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFD2C5F38D4ECC9419C3F92 /* BatchJob.swift */; };
@@ -132,6 +134,8 @@
 		34D74A828A21BAC3EF6B2271 /* AppInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };
 		38EA531AE88B62B13479CCC0 /* EncodingProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncodingProgressTests.swift; sourceTree = "<group>"; };
 		3ADADDFBEA9E7A1EA1A7C2AB /* libavutil.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = libavutil.xcframework; path = Vendor/libavutil.xcframework; sourceTree = "<group>"; };
+		3CE0D19AA2C8E9C0F9EB1E9C /* PhotoLibraryProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryProbe.swift; sourceTree = "<group>"; };
+		3CF804D721537AA71F8E772A /* ImageIOTranscoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageIOTranscoderTests.swift; sourceTree = "<group>"; };
 		3F41331BA5CFE63B651D4234 /* libswscale.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = libswscale.xcframework; path = Vendor/libswscale.xcframework; sourceTree = "<group>"; };
 		451F24A5B3605C062A55CB05 /* MinamiseViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinamiseViewModel.swift; sourceTree = "<group>"; };
 		4D1B85EFD38B53BC3E21C927 /* FFmpegEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegEngine.swift; sourceTree = "<group>"; };
@@ -192,6 +196,7 @@
 		17CFB28ECB27984387EE887A /* Minamise */ = {
 			isa = PBXGroup;
 			children = (
+				32869A48A53803990BD33BE3 /* Library */,
 				34D74A828A21BAC3EF6B2271 /* AppInfo.swift */,
 				C8344A95732D51C2D2E55211 /* Assets.xcassets */,
 				FFFD2C5F38D4ECC9419C3F92 /* BatchJob.swift */,
@@ -239,6 +244,14 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		32869A48A53803990BD33BE3 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				3CE0D19AA2C8E9C0F9EB1E9C /* PhotoLibraryProbe.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
 		3E37A7C38CBDE7D5E7BD26A3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -256,6 +269,7 @@
 				8AA9C68CC9116ED0428FB7A3 /* EncodingProfileTests.swift */,
 				38EA531AE88B62B13479CCC0 /* EncodingProgressTests.swift */,
 				160CB8ED9705CD58D9DA2C2D /* FFmpegCommandTests.swift */,
+				3CF804D721537AA71F8E772A /* ImageIOTranscoderTests.swift */,
 				1D9ABEA8EFBF3AD6BF8225DD /* MediaTypeDetectionTests.swift */,
 			);
 			path = MinamiseTests;
@@ -450,6 +464,7 @@
 				CC27AD5D746C71A50884E994 /* EncodingProfileTests.swift in Sources */,
 				EEF692CCDD122952037B802B /* EncodingProgressTests.swift in Sources */,
 				A11A26F0F594E501F6B9B770 /* FFmpegCommandTests.swift in Sources */,
+				1C8B992DA0355259A8FF2BC7 /* ImageIOTranscoderTests.swift in Sources */,
 				A9FB9529BF112EE3232D6D7B /* MediaTypeDetectionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -475,6 +490,7 @@
 				1CF949D87FD0B683C3085E5D /* MinamiseApp.swift in Sources */,
 				4B769BE59DE809DA52741479 /* MinamiseViewModel.swift in Sources */,
 				A485E4EB51942CA7EF0B0BE9 /* OnboardingView.swift in Sources */,
+				65E72F6FCF4CD28B6F386BE8 /* PhotoLibraryProbe.swift in Sources */,
 				39C0F770F1E4BF904F39639B /* PrivacyPolicyView.swift in Sources */,
 				2FD8FEF92615BC0D2EAB0508 /* SavePresetView.swift in Sources */,
 				49E73352B48DB102883B255F /* SavingsTracker.swift in Sources */,
@@ -662,10 +678,10 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = VAL87J8F7C;
-				DYLIB_CURRENT_VERSION = 10;
+				DYLIB_CURRENT_VERSION = 11;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -677,7 +693,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -789,10 +805,10 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = VAL87J8F7C;
-				DYLIB_CURRENT_VERSION = 10;
+				DYLIB_CURRENT_VERSION = 11;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -810,7 +826,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

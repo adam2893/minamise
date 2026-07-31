@@ -1,6 +1,5 @@
-Novedades de la 1.0.1
+Novedades de la 1.0.2
 
-• Las fotos RAW (incluido Apple ProRAW .dng) ofrecen Convertir a JPEG, PNG y HEIC — no solo Quitar metadatos
-• Mejor detección de formatos RAW
-• Decodificación más fiable al convertir
-• La extensión de compartir reconoce mejor los RAW desde Fotos
+• Corregido: al convertir imágenes (p. ej. RAW→JPEG) se conservan EXIF/GPS si Quitar metadatos está desactivado
+• Los metadatos de vídeo también se conservan en ese caso
+• Con la opción activada, se siguen eliminando

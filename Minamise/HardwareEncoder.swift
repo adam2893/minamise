@@ -229,10 +229,17 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
             return
         }
 
-        // Honour stripMetadata: never attach container-level metadata tags.
-        // (AVAssetWriter does not auto-copy source metadata unless we set it.)
+        // AVAssetWriter does not auto-copy source metadata — set it explicitly.
         if profile.stripMetadata {
             writer.metadata = []
+        } else if let sourceItems = try? await asset.load(.metadata) {
+            // Mutable copies are what the writer accepts most reliably.
+            writer.metadata = sourceItems.compactMap { item -> AVMetadataItem? in
+                guard let mutable = item.mutableCopy() as? AVMutableMetadataItem else {
+                    return item
+                }
+                return mutable
+            }
         }
 
         // --- Video writer input ---
