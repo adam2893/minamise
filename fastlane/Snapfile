@@ -1,0 +1,27 @@
+# fastlane snapshot — devices that produce App Store Connect–valid pixel sizes.
+# Specs: https://help.apple.com/app-store-connect/#/devd274dd925
+#
+# DO NOT use plain "iPhone 16" — Simulator often emits 1178×2556 (1px short of
+# the required 1179×2556) and deliver rejects the upload.
+
+devices([
+  "iPhone 16 Pro Max",      # 1320 × 2868  → 6.9"
+  "iPhone 16 Plus",         # 1290 × 2796  → 6.7"
+  "iPad Pro 13-inch (M4)"   # 2064 × 2752  → 13" iPad
+])
+
+languages([
+  "en-US"
+])
+
+scheme("MinamiseUITests")
+project("./Minamise.xcodeproj")
+output_directory("./fastlane/screenshots")
+clear_previous_screenshots(true)
+override_status_bar(true)
+concurrent_simulators(true)
+number_of_retries(2)
+erase_simulator(false)
+
+# Prefer xcbeautify (brew install xcbeautify) over xcpretty
+xcodebuild_formatter("xcbeautify")

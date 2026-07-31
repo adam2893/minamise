@@ -1,0 +1,47 @@
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+
+# fastlane snapshot outputs (regenerate with `fastlane screenshots`)
+fastlane/screenshots/**/*.png
+fastlane/screenshots/**/*.html
+fastlane/test_output/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/screenshots.html
+
+# CocoaPods (if used later)
+Pods/
+
+# Ruby
+.bundle/
+vendor/bundle/
+
+# Build products
+build/
+*.ipa
+*.dSYM.zip
+
+# Secrets — never commit
+fastlane/AuthKey_*.p8
+fastlane/*.p8
+fastlane/api_key.json
+fastlane/.env
+fastlane/.env.*
+.env
+.env.*
+**/private_keys/
+*.cer
+*.mobileprovision
+*.p12
+dist.p12
+
+# GitHub / local junk
+.github/secrets/

@@ -1,0 +1,280 @@
+import Foundation
+import SwiftUI
+import UniformTypeIdentifiers
+import PhotosUI
+import CoreTransferable
+
+/// Bridges SwiftUI's file pickers (both `.fileImporter` and `.photosPicker`)
+/// to the rest of the app, which expects regular file URLs.
+///
+/// iOS sandbox pitfall: security-scoped URLs from `.fileImporter` MUST be
+/// copied out of the scope before passing to FFmpeg. We stage everything
+/// into the app's Documents directory immediately.
+enum MediaImporter {
+
+    /// The file types the user can pick for video/audio/image.
+    static let allowedContentTypes: [UTType] = [
+        .movie, .video, .audio, .image,
+    ]
+
+    /// The `PHPickerFilter` matching for the Photos picker.
+    static let photosFilter: PHPickerFilter = .any(of: [.videos, .images, .livePhotos])
+
+    // MARK: - Files app importer
+
+    /// Copy a security-scoped URL into Documents, releasing the scope on return.
+    @discardableResult
+    static func stage(_ source: URL) throws -> URL {
+        let didStart = source.startAccessingSecurityScopedResource()
+        defer {
+            if didStart { source.stopAccessingSecurityScopedResource() }
+        }
+
+        let docs = try documentsDirectory()
+        let ext = source.pathExtension.isEmpty ? "bin" : source.pathExtension
+        let stagedURL = docs.appendingPathComponent("input-\(UUID().uuidString).\(ext)")
+
+        if FileManager.default.fileExists(atPath: stagedURL.path) {
+            try FileManager.default.removeItem(at: stagedURL)
+        }
+        try FileManager.default.copyItem(at: source, to: stagedURL)
+        return stagedURL
+    }
+
+    // MARK: - Photos picker importer
+
+    /// Load a `PhotosPickerItem` into Documents via **file representation**
+    /// (not `Data.self`), so large videos are not fully buffered in RAM.
+    /// Falls back to `Data` only for small still images when file transfer fails.
+    @MainActor
+    static func persistPhotosPickerItem(_ item: PhotosPickerItem) async -> URL? {
+        // 1) Preferred: FileRepresentation (movie / image / generic data).
+        if let staged = try? await item.loadTransferable(type: PhotosStagedFile.self) {
+            return staged.url
+        }
+
+        // 2) Fallback: Data — acceptable for stills; may fail for large videos.
+        guard let data = try? await item.loadTransferable(type: Data.self), !data.isEmpty else {
+            return nil
+        }
+
+        let docs = (try? documentsDirectory())
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+
+        let ext: String
+        if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+            ext = "mov"
+        } else if item.supportedContentTypes.contains(where: { $0.conforms(to: .image) }) {
+            ext = "heic"
+        } else if item.supportedContentTypes.contains(where: { $0.conforms(to: .audio) }) {
+            ext = "m4a"
+        } else {
+            ext = "bin"
+        }
+
+        let url = docs.appendingPathComponent("photos-\(UUID().uuidString).\(ext)")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    // MARK: - Output URL builder
+
+    static func outputURL(for profile: EncodingProfile, source: URL? = nil) -> URL {
+        let docs = (try? documentsDirectory())
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let baseName = "minamised-\(UUID().uuidString.prefix(8))"
+        let ext: String
+        if profile.outputExtension == "*", let source {
+            ext = source.pathExtension.isEmpty ? "bin" : source.pathExtension
+        } else if profile.outputExtension == "*" {
+            ext = "bin"
+        } else {
+            ext = profile.outputExtension
+        }
+        return docs.appendingPathComponent("\(baseName).\(ext)")
+    }
+
+    /// Pure media-type detection from path extension (shared with batch jobs / tests).
+    enum MediaTypeDetector {
+        static func detect(_ url: URL) -> EncodingProfile.MediaType? {
+            let ext = url.pathExtension.lowercased()
+            let videoExts: Set<String> = ["mov", "mp4", "m4v", "avi", "mkv", "3gp", "webm"]
+            let audioExts: Set<String> = ["mp3", "wav", "aac", "m4a", "flac", "ogg", "opus", "wma"]
+            let imageExts: Set<String> = ["jpg", "jpeg", "png", "heic", "webp", "bmp", "gif", "tiff", "tif"]
+            if videoExts.contains(ext) { return .video }
+            if audioExts.contains(ext) { return .audio }
+            if imageExts.contains(ext) { return .image }
+            return nil
+        }
+    }
+
+    // MARK: - Cleanup
+
+    /// Remove old staged input files and output files from Documents.
+    /// Called on app launch to prevent the sandbox from growing unbounded.
+    static func cleanupStaleFiles() {
+        let docs = (try? documentsDirectory())
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: docs,
+            includingPropertiesForKeys: [.creationDateKey]
+        ) else { return }
+
+        let cutoff = Date().addingTimeInterval(-3600)  // 1 hour ago
+        for url in entries {
+            let name = url.lastPathComponent
+            guard name.hasPrefix("input-")
+                    || name.hasPrefix("minamised-")
+                    || name.hasPrefix("photos-") else { continue }
+            if let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
+               date < cutoff {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
+    // MARK: - File size estimation (heuristic)
+
+    /// Rough estimate of the output file size based on input properties and
+    /// the target profile. Used only for the "estimated saving" display.
+    struct SizeEstimate {
+        let currentBytes: Int64
+        let estimatedBytes: Int64
+        let savingsPercent: Int  // 0-100
+
+        var savedBytes: Int64 { currentBytes - estimatedBytes }
+        var savingsDisplay: String {
+            if savingsPercent > 0 {
+                return "~\(savingsPercent)% smaller (\(ByteCountFormatter.string(fromByteCount: savedBytes, countStyle: .file)))"
+            } else if savingsPercent < 0 {
+                return "~\(-savingsPercent)% larger"
+            } else {
+                return "Similar size"
+            }
+        }
+    }
+
+    static func estimateSize(
+        currentBytes: Int64,
+        currentURL: URL?,
+        profile: EncodingProfile,
+        durationSeconds: Double?
+    ) -> SizeEstimate? {
+        guard currentBytes > 0 else { return nil }
+
+        let ratio: Double
+        switch profile.id {
+        case .highEfficiency:    ratio = 0.50
+        case .maxCompatibility:  ratio = 0.90
+        case .nextGenWeb:        ratio = 0.35
+        case .convertToGIF:       ratio = 0.20
+        case .convertToJPEG:     ratio = 0.15
+        case .convertToPNG:      ratio = 1.20
+        case .convertToHEIC:     ratio = 0.50
+        case .extractAudio:      ratio = 0.25
+        case .extractAudioAAC:   ratio = 0.20
+        case .extractAudioWAV:   ratio = 3.0
+        case .convertToOGG:      ratio = 0.70
+        case .convertToFLAC:     ratio = 5.0
+        case .convertToMP3:      ratio = 0.90
+        case .stripMetadataOnly: ratio = 0.98
+        }
+
+        var adjusted = ratio
+        if let crf = profile.qualityCRF {
+            let range = profile.id.crfRange
+            if range.upperBound > range.lowerBound {
+                let crfFraction = Double(crf - range.lowerBound)
+                    / Double(range.upperBound - range.lowerBound)
+                let qualityFactor = 1.5 - crfFraction * 1.0
+                adjusted = ratio * qualityFactor
+            }
+        }
+
+        let estimated = Int64(Double(currentBytes) * adjusted)
+        let pct = Int((1.0 - adjusted) * 100)
+
+        return SizeEstimate(
+            currentBytes: currentBytes,
+            estimatedBytes: max(estimated, 1024),
+            savingsPercent: max(-100, min(100, pct))
+        )
+    }
+
+    // MARK: - Private helpers
+
+    private static func documentsDirectory() throws -> URL {
+        try FileManager.default.url(
+            for: .documentDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+    }
+
+    /// Stage a received transfer file into Documents with a stable prefix.
+    fileprivate static func stageReceivedFile(_ received: URL, preferredExtension: String?) throws -> URL {
+        let docs = try documentsDirectory()
+        let ext: String
+        if let preferredExtension, !preferredExtension.isEmpty {
+            ext = preferredExtension
+        } else if !received.pathExtension.isEmpty {
+            ext = received.pathExtension
+        } else {
+            ext = "bin"
+        }
+        let dest = docs.appendingPathComponent("photos-\(UUID().uuidString).\(ext)")
+        if FileManager.default.fileExists(atPath: dest.path) {
+            try FileManager.default.removeItem(at: dest)
+        }
+        try FileManager.default.copyItem(at: received, to: dest)
+        return dest
+    }
+}
+
+// MARK: - File-based Photos Transferable
+
+/// Stages Photos picker content via `FileRepresentation` so large videos
+/// stream to disk instead of loading entirely into memory as `Data`.
+struct PhotosStagedFile: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        // Movies / videos (primary failure mode for Data.self).
+        FileRepresentation(contentType: .movie) { file in
+            SentTransferredFile(file.url)
+        } importing: { received in
+            let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: "mov")
+            return PhotosStagedFile(url: dest)
+        }
+
+        FileRepresentation(contentType: .video) { file in
+            SentTransferredFile(file.url)
+        } importing: { received in
+            let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: "mp4")
+            return PhotosStagedFile(url: dest)
+        }
+
+        // Still images (HEIC/JPEG/PNG).
+        FileRepresentation(contentType: .image) { file in
+            SentTransferredFile(file.url)
+        } importing: { received in
+            let ext = received.file.pathExtension.isEmpty ? "heic" : received.file.pathExtension
+            let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: ext)
+            return PhotosStagedFile(url: dest)
+        }
+
+        // Generic audiovisual / data fallback (Live Photos stills, odd containers).
+        FileRepresentation(contentType: .data) { file in
+            SentTransferredFile(file.url)
+        } importing: { received in
+            let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: nil)
+            return PhotosStagedFile(url: dest)
+        }
+    }
+}

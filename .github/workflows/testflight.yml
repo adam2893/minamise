@@ -1,0 +1,121 @@
+# Build Minamise on a cloud Mac and upload to TestFlight.
+# Your local Mac can stay on an older Xcode — CI uses whatever Xcode
+# the runner provides (must be Xcode 26+ for App Store Connect).
+#
+# Setup: see docs/GITHUB_ACTIONS.md
+
+name: TestFlight
+
+on:
+  workflow_dispatch: # manual "Run workflow" button
+  # Uncomment to upload on every push to main:
+  # push:
+  #   branches: [main]
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  beta:
+    name: Build & upload
+    runs-on: macos-15
+    timeout-minutes: 90
+
+    env:
+      # Avoid interactive prompts
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      # showBuildSettings can be slow on CI
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "120"
+      FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
+      # Match Appfile / project
+      MATCH_READONLY: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          # Prefer latest; App Store Connect requires iOS 26 SDK (Xcode 26+).
+          xcode-version: latest-stable
+
+      - name: Show Xcode / SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcodebuild -showsdks | grep -i iphoneos || true
+
+      - name: Require iOS 26+ SDK
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)
+          echo "iPhoneOS SDK major = $SDK"
+          if [ "$SDK" -lt 26 ]; then
+            echo "::error::Runner Xcode only has iOS $SDK SDK. App Store Connect needs iOS 26+ (Xcode 26)."
+            echo "Try again later when GitHub's macos image includes Xcode 26, or switch runs-on to a newer image."
+            exit 1
+          fi
+
+      - name: Install tools
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
+          xcodegen --version
+          xcbeautify --version
+
+      - name: Ruby + Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - name: Install gems
+        run: bundle install
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Import Apple Distribution certificate
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          p12-password: ${{ secrets.P12_PASSWORD }}
+
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          test -n "${ASC_KEY_ID}" || { echo "Missing secret ASC_KEY_ID"; exit 1; }
+          test -n "${ASC_ISSUER_ID}" || { echo "Missing secret ASC_ISSUER_ID"; exit 1; }
+          test -n "${ASC_KEY_P8}" || { echo "Missing secret ASC_KEY_P8"; exit 1; }
+          KEY_PATH="${RUNNER_TEMP}/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "${ASC_KEY_P8}" > "${KEY_PATH}"
+          chmod 600 "${KEY_PATH}"
+          echo "ASC_KEY_ID=${ASC_KEY_ID}" >> "$GITHUB_ENV"
+          echo "ASC_ISSUER_ID=${ASC_ISSUER_ID}" >> "$GITHUB_ENV"
+          echo "ASC_KEY_PATH=${KEY_PATH}" >> "$GITHUB_ENV"
+          echo "APP_STORE_CONNECT_API_KEY_ID=${ASC_KEY_ID}" >> "$GITHUB_ENV"
+          echo "APP_STORE_CONNECT_API_ISSUER_ID=${ASC_ISSUER_ID}" >> "$GITHUB_ENV"
+          echo "APP_STORE_CONNECT_API_KEY_PATH=${KEY_PATH}" >> "$GITHUB_ENV"
+
+      - name: Build + upload (fastlane beta)
+        env:
+          # Automatic signing team (must match project.yml)
+          FASTLANE_TEAM_ID: VAL87J8F7C
+        run: bundle exec fastlane beta
+
+      - name: Upload IPA artifact (debug)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minamise-ipa
+          path: |
+            build/Minamise.ipa
+            build/*.dSYM.zip
+          if-no-files-found: ignore
+          retention-days: 7

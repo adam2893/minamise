@@ -1,0 +1,8 @@
+app_identifier("com.adamnewbold.minamise") # The bundle identifier of your app
+apple_id("adamnewbold93@gmail.com") # Your Apple Developer Portal username
+
+itc_team_id("127335900") # App Store Connect Team ID
+team_id("VAL87J8F7C") # Developer Portal Team ID
+
+# For more information about the Appfile, see:
+#     https://docs.fastlane.tools/advanced/#appfile
