@@ -24,7 +24,7 @@ enum AppInfo {
     static let supportURL = URL(string: "https://adam2893.github.io/minamise/support/")!
 
     /// Optional mailto for in-app contact.
-    static let supportEmailURL = URL(string: "mailto:hello@adamnewbold.uk?subject=Minamise%20Support")!
+    static let supportEmailURL = URL(string: "mailto:adamnewbold@pm.me?subject=Minamise%20Support")!
 
     static var privacyPolicyHostDisplay: String {
         privacyPolicyURL.host.map { $0 + privacyPolicyURL.path } ?? privacyPolicyURL.absoluteString

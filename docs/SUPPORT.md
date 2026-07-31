@@ -24,7 +24,7 @@ All encoding runs **on your device**. There is no Minamise cloud account.
 
 1. **In the app:** About → **Export Diagnostics** (or Copy Diagnostics after an error), then send the text file with a short description of what you were doing.
 2. **App Store:** Use the support link on the Minamise product page.
-3. **Email:** [hello@adamnewbold.uk](mailto:hello@adamnewbold.uk)
+3. **Email:** [adamnewbold@pm.me](mailto:adamnewbold@pm.me)
 
 Please include:
 
