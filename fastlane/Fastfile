@@ -329,16 +329,80 @@ platform :ios do
   lane :upload_screenshots do
     fix_screenshot_sizes!(screenshots_root)
     validate_screenshots!(screenshots_root)
-    upload_to_app_store(
-      skip_binary_upload: true,
+    deliver_common(
       skip_metadata: true,
-      skip_app_version_update: true,
-      force: true,
-      overwrite_screenshots: true,
-      screenshots_path: screenshots_root,
-      run_precheck_before_submit: false,
-      precheck_include_in_app_purchases: false
+      skip_screenshots: false,
+      overwrite_screenshots: true
     )
+  end
+
+  def metadata_root
+    File.expand_path("metadata", __dir__)
+  end
+
+  # Shared deliver options — never submits for review unless a lane opts in.
+  def deliver_common(skip_metadata:, skip_screenshots:, overwrite_screenshots: false, submit: false)
+    ensure_upload_auth!
+    opts = {
+      app_identifier: APP_ID,
+      metadata_path: metadata_root,
+      screenshots_path: screenshots_root,
+      skip_binary_upload: true,
+      skip_metadata: skip_metadata,
+      skip_screenshots: skip_screenshots,
+      overwrite_screenshots: overwrite_screenshots,
+      force: true, # non-interactive
+      submit_for_review: submit,
+      automatic_release: false,
+      precheck_include_in_app_purchases: false,
+      run_precheck_before_submit: false
+    }
+    api_key = load_asc_api_key
+    opts[:api_key] = api_key if api_key
+    upload_to_app_store(opts)
+  end
+
+  desc "Upload App Store listing text only (name, subtitle, description, keywords, URLs)"
+  lane :upload_metadata do
+    UI.header("Uploading metadata from fastlane/metadata/")
+    deliver_common(
+      skip_metadata: false,
+      skip_screenshots: true
+    )
+    UI.success("Metadata uploaded. Review in App Store Connect before submitting.")
+  end
+
+  desc "Upload metadata + screenshots (no binary, no submit)"
+  lane :upload_listing do
+    fix_screenshot_sizes!(screenshots_root)
+    validate_screenshots!(screenshots_root)
+    deliver_common(
+      skip_metadata: false,
+      skip_screenshots: false,
+      overwrite_screenshots: true
+    )
+    UI.success("Listing text + screenshots uploaded.")
+  end
+
+  desc "Preview local metadata limits (does not upload)"
+  lane :check_metadata do
+    require "pathname"
+    root = Pathname.new(metadata_root)
+    {
+      "name.txt" => [30, :chars],
+      "subtitle.txt" => [30, :chars],
+      "promotional_text.txt" => [170, :chars],
+      "keywords.txt" => [100, :bytes],
+      "description.txt" => [4000, :chars]
+    }.each do |file, (limit, unit)|
+      Dir[root.join("*/#{file}")].each do |path|
+        text = File.read(path).rstrip
+        n = unit == :bytes ? text.bytesize : text.length
+        flag = n <= limit ? "OK" : "OVER"
+        UI.message("#{flag} #{n}/#{limit} #{unit}  #{path.sub(Dir.pwd + "/", "")}")
+      end
+    end
+    UI.success("Metadata check complete")
   end
 
   # ─────────────────────────────────────────────

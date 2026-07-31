@@ -81,6 +81,30 @@ Resize/remove screenshots that App Store Connect would reject
 
 Upload screenshots only to App Store Connect (validates sizes first)
 
+### ios upload_metadata
+
+```sh
+[bundle exec] fastlane ios upload_metadata
+```
+
+Upload App Store listing text only (name, subtitle, description, keywords, URLs)
+
+### ios upload_listing
+
+```sh
+[bundle exec] fastlane ios upload_listing
+```
+
+Upload metadata + screenshots (no binary, no submit)
+
+### ios check_metadata
+
+```sh
+[bundle exec] fastlane ios check_metadata
+```
+
+Preview local metadata limits (does not upload)
+
 ### ios setup_signing
 
 ```sh

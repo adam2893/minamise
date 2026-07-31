@@ -1,0 +1,1 @@
+resize,reduce,size,shrink,photo,image,audio,converter,metadata,heic,mp3,extract,format,batch

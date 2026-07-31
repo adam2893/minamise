@@ -1,0 +1,20 @@
+Minamise compresses and converts video, photos, and audio entirely on-device. There is no account and no cloud upload of user media.
+
+HOW TO DEMO
+1. Open the app and dismiss onboarding if shown.
+2. Tap Choose Files or From Photos and pick a short video or photo.
+3. Select High Efficiency (video) or Convert to JPEG (photo).
+4. Tap Start Minamising and wait for completion.
+5. Save to Photos or share/export the result.
+
+OPTIONAL TIPS
+About → Support development offers optional tip In-App Purchases. Tips do not unlock features, remove limits, or change encoding quality. All profiles remain free.
+
+THIRD-PARTY
+The app bundles FFmpegKit (LGPL). Attribution and library source link are in About → Third-Party.
+FFmpegKit source: https://github.com/maitrungduc1410/ffmpeg-kit
+
+PRIVACY / SUPPORT
+Privacy: https://adam2893.github.io/minamise/privacy/
+Support: https://adam2893.github.io/minamise/support/
+Contact: adamnewbold@pm.me

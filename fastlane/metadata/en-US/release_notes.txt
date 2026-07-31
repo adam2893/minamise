@@ -1,0 +1,9 @@
+Welcome to Minamise — free, private media compression on your iPhone.
+
+• Compress video with High Efficiency (HEVC) or Max Compatibility (H.264)
+• Convert photos to JPEG, PNG, or HEIC
+• Extract and convert audio
+• Batch-process multiple files
+• Strip location and metadata before you share
+
+Optional tips support development and never unlock features.

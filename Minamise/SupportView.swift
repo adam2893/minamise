@@ -30,7 +30,16 @@ struct SupportView: View {
                         Button {
                             Task { await store.purchase(product) }
                         } label: {
-                            HStack {
+                            HStack(spacing: 12) {
+                                // In-list branding. System payment sheet icon comes from
+                                // App Store Connect → each IAP → Image (1024×1024).
+                                Image("TipIcon")
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 40, height: 40)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                    .accessibilityHidden(true)
+
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(product.displayName)
                                         .foregroundStyle(.primary)

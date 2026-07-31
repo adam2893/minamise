@@ -886,7 +886,7 @@ struct AboutView: View {
             } header: {
                 Text("Legal & Help")
             } footer: {
-                Text("Host docs/PRIVACY.md and docs/SUPPORT.md at the URLs in AppInfo before App Store submission.")
+                Text("Privacy and support open in Safari. Email opens your mail app.")
             }
 
             Section {
