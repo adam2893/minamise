@@ -1,0 +1,23 @@
+Perkecil video, foto, dan audio secara pribadi di iPhone Anda.
+
+Minamise adalah kompresor media gratis tanpa iklan untuk mengecilkan file, mengonversi format, memproses batch, dan menghapus metadata. Media tetap di perangkat Anda.
+
+KECILKAN VIDEO DENGAN CEPAT
+Pilih Efisiensi Tinggi (HEVC) untuk file lebih kecil di perangkat modern, atau Kompatibilitas Maksimal (H.264) untuk pemutaran luas. Atur kualitas, tujuan berbagi, atau ukuran target.
+
+KOMPRES DAN KONVERSI FOTO
+Konversi gambar ke JPEG, PNG, atau HEIC. Bandingkan sebelum dan sesudah, lalu simpan di tempat yang Anda butuhkan.
+
+EKSTRAK ATAU KONVERSI AUDIO
+Ekstrak audio dari video, atau konversi ke MP3, M4A/AAC, WAV, FLAC, atau Opus di OGG.
+
+BANYAK FILE, LEBIH SEDIKIT LANGKAH
+Pilih beberapa file dari Files atau Photos dan proses sebagai antrean. Buat lebih dari satu format keluaran dari satu file yang kompatibel.
+
+BAGIKAN DENGAN LEBIH PRIVAT
+Hapus lokasi, EXIF, dan metadata kontainer. Gunakan Hapus Metadata Saja jika ingin menghapus metadata tanpa re-encode.
+
+GRATIS DAN DI PERANGKAT
+Semua profil tersedia tanpa iklan atau buka kunci fitur. Media diproses secara lokal; Minamise tidak mengunggahnya ke server.
+
+Encoding AV1 bersifat eksperimental berbasis perangkat lunak dan bisa lebih lama atau lebih boros baterai.

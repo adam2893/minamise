@@ -291,6 +291,22 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
 
     // MARK: - Image conversion (UIImage + ImageIO, no ffmpeg)
 
+    /// Load stills including Apple ProRAW / camera RAW via ImageIO when UIImage fails.
+    private static func loadUIImage(from url: URL) -> UIImage? {
+        if let image = UIImage(contentsOfFile: url.path) {
+            return image
+        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceShouldCache: true,
+            kCGImageSourceShouldAllowFloat: true,
+        ]
+        guard let cgImage = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        return UIImage(cgImage: cgImage)
+    }
+
     private func imageStream(
         source: URL,
         destination: URL,
@@ -312,7 +328,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                     return
                 }
 
-                guard let image = UIImage(contentsOfFile: source.path) else {
+                guard let image = Self.loadUIImage(from: source) else {
                     continuation.yield(EncodingProgress.failed(
                         "can't read image — format unsupported on this device"))
                     continuation.finish()

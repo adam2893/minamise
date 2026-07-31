@@ -26,12 +26,24 @@ final class MediaTypeDetectionTests: XCTestCase {
     }
 
     func testImageExtensions() {
-        for ext in ["jpg", "jpeg", "png", "heic", "webp", "bmp", "gif", "tiff", "tif"] {
+        for ext in ["jpg", "jpeg", "png", "heic", "heif", "webp", "bmp", "gif", "tiff", "tif"] {
             let url = URL(fileURLWithPath: "/tmp/sample.\(ext)")
             XCTAssertEqual(
                 MinamiseViewModel.detectMediaType(url),
                 .image,
                 "Expected image for .\(ext)"
+            )
+        }
+    }
+
+    func testRawImageExtensions() {
+        // Apple ProRAW + common camera RAW — must surface JPEG/PNG/HEIC convert profiles.
+        for ext in ["dng", "raw", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2"] {
+            let url = URL(fileURLWithPath: "/tmp/sample.\(ext)")
+            XCTAssertEqual(
+                MinamiseViewModel.detectMediaType(url),
+                .image,
+                "Expected image for RAW .\(ext)"
             )
         }
     }

@@ -1,0 +1,6 @@
+Nouveautés de la 1.0.1
+
+• Les photos RAW (dont Apple ProRAW .dng) proposent Convertir en JPEG, PNG et HEIC — pas seulement Retirer les métadonnées
+• Meilleure détection des formats RAW
+• Décodage plus fiable à la conversion
+• L’extension de partage reconnaît mieux les RAW depuis Photos

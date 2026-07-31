@@ -25,11 +25,16 @@ struct ContentView: View {
         } else if let type = viewModel.detectedMediaType {
             kinds = EncodingProfile.Kind.allCases.filter { kind in
                 if kind.isUniversal { return false }
-                if kind == .extractAudio { return type == .video }
-                return kind.mediaType == type
+                // Extract-from-video presets are typed as audio but apply to video sources.
+                switch kind {
+                case .extractAudio, .extractAudioAAC, .extractAudioWAV:
+                    return type == .video
+                default:
+                    return kind.mediaType == type
+                }
             }
         } else {
-            // Mixed types — only universal presets.
+            // Unknown / mixed types — only universal presets (e.g. strip metadata).
             kinds = []
         }
         // Always offer strip-metadata-only.

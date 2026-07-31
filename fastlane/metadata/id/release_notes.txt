@@ -1,0 +1,6 @@
+Yang baru di 1.0.1
+
+• Foto RAW (termasuk Apple ProRAW .dng) kini bisa dikonversi ke JPEG, PNG, dan HEIC — bukan hanya hapus metadata
+• Deteksi format RAW kamera lebih baik
+• Decoding lebih andal saat mengonversi RAW
+• Ekstensi berbagi lebih mengenali RAW dari Foto

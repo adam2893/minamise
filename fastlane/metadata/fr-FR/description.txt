@@ -1,0 +1,23 @@
+Réduisez vidéos, photos et audio — en privé, sur votre iPhone.
+
+Minamise est un compresseur de médias gratuit et sans publicité pour diminuer la taille des fichiers, convertir les formats, traiter par lot et supprimer les métadonnées. Vos médias restent sur l’appareil.
+
+RÉDUIRE LES VIDÉOS RAPIDEMENT
+Choisissez Haute efficacité (HEVC) pour des fichiers plus petits sur les appareils récents, ou Compatibilité maximale (H.264) pour une lecture large. Réglez la qualité, la destination ou une taille cible.
+
+COMPRESSER ET CONVERTIR LES PHOTOS
+Convertissez en JPEG, PNG ou HEIC. Comparez avant/après, puis enregistrez où vous voulez.
+
+EXTRAIRE OU CONVERTIR L’AUDIO
+Extrayez l’audio d’une vidéo, ou convertissez en MP3, M4A/AAC, WAV, FLAC ou Opus dans OGG.
+
+PLUSIEURS FICHIERS, MOINS D’ÉTAPES
+Sélectionnez plusieurs fichiers depuis Fichiers ou Photos et traitez-les en file. Créez plusieurs formats à partir d’un fichier compatible.
+
+PARTAGER AVEC PLUS DE CONFIDENTIALITÉ
+Supprimez position, EXIF et métadonnées du conteneur. Utilisez « Métadonnées uniquement » pour nettoyer sans ré-encodage.
+
+GRATUIT ET SUR L’APPAREIL
+Tous les profils sont disponibles sans pub ni déblocage. Le traitement est local ; Minamise n’envoie pas vos médias sur un serveur.
+
+L’encodage AV1 est expérimental (logiciel) et peut être plus long ou plus gourmand en batterie.

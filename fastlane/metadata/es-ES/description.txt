@@ -1,0 +1,23 @@
+Haz más pequeños tus vídeos, fotos y audio — en privado, en tu iPhone.
+
+Minamise es un compresor de medios gratuito y sin anuncios para reducir archivos, convertir formatos, procesar por lotes y eliminar metadatos. Tus medios se quedan en el dispositivo.
+
+REDUCE VÍDEO RÁPIDO
+Elige Alta eficiencia (HEVC) para archivos más pequeños en dispositivos modernos, o Máxima compatibilidad (H.264) para una reproducción amplia. Ajusta calidad, destino o tamaño objetivo.
+
+COMPRIME Y CONVIERTE FOTOS
+Convierte imágenes a JPEG, PNG o HEIC. Compara antes y después y guarda donde necesites.
+
+EXTRAÉ O CONVIERTE AUDIO
+Extrae audio de un vídeo o conviértelo a MP3, M4A/AAC, WAV, FLAC u Opus en OGG.
+
+VARIOS ARCHIVOS, MENOS PASOS
+Selecciona varios archivos desde Archivos o Fotos y procésalos en cola. Genera más de un formato desde un archivo compatible.
+
+COMPARTE CON MÁS PRIVACIDAD
+Elimina ubicación, EXIF y metadatos del contenedor. Usa Solo metadatos cuando quieras limpiar sin recodificar.
+
+GRATIS Y EN EL DISPOSITIVO
+Todos los perfiles están disponibles sin anuncios ni desbloqueos. El procesado es local; Minamise no sube tus medios a un servidor.
+
+La codificación AV1 es experimental por software y puede tardar más o gastar más batería.

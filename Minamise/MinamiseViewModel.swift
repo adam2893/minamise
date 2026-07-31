@@ -234,7 +234,8 @@ final class MinamiseViewModel: ObservableObject {
         do {
             let ext = pending.url.pathExtension.lowercased()
             let looksLikePhotoLibrary =
-                ["mov", "mp4", "m4v", "heic", "jpg", "jpeg", "png"].contains(ext)
+                ["mov", "mp4", "m4v", "heic", "heif", "jpg", "jpeg", "png", "dng", "tif", "tiff"]
+                .contains(ext)
             sourceType = looksLikePhotoLibrary ? .photos : .files
             let staged = try MediaImporter.stage(pending.url)
             try? FileManager.default.removeItem(at: pending.url)

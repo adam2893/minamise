@@ -103,7 +103,8 @@ final class ShareViewController: UIViewController {
     private func loadMedia(from provider: NSItemProvider) async -> LoadedMedia? {
         let typeOrder: [UTType] = [
             .movie, .video, .mpeg4Movie, .quickTimeMovie,
-            .image, .jpeg, .png, .heic,
+            // Prefer still/RAW image types before generic data so ProRAW (.dng) keeps a real extension.
+            .rawImage, .image, .jpeg, .png, .heic, .tiff, .gif, .bmp,
             .audio, .mp3, .mpeg4Audio,
             .data, .fileURL,
         ]

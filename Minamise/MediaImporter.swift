@@ -98,16 +98,32 @@ enum MediaImporter {
         return docs.appendingPathComponent("\(baseName).\(ext)")
     }
 
-    /// Pure media-type detection from path extension (shared with batch jobs / tests).
+    /// Pure media-type detection from path extension + UTType (shared with batch jobs / tests).
     enum MediaTypeDetector {
         static func detect(_ url: URL) -> EncodingProfile.MediaType? {
             let ext = url.pathExtension.lowercased()
-            let videoExts: Set<String> = ["mov", "mp4", "m4v", "avi", "mkv", "3gp", "webm"]
-            let audioExts: Set<String> = ["mp3", "wav", "aac", "m4a", "flac", "ogg", "opus", "wma"]
-            let imageExts: Set<String> = ["jpg", "jpeg", "png", "heic", "webp", "bmp", "gif", "tiff", "tif"]
+            let videoExts: Set<String> = [
+                "mov", "mp4", "m4v", "avi", "mkv", "3gp", "webm", "mts", "m2ts", "ts",
+            ]
+            let audioExts: Set<String> = [
+                "mp3", "wav", "aac", "m4a", "flac", "ogg", "opus", "wma", "aiff", "aif", "caf",
+            ]
+            // Includes Apple ProRAW (.dng) and common camera RAW containers.
+            let imageExts: Set<String> = [
+                "jpg", "jpeg", "png", "heic", "heif", "webp", "bmp", "gif", "tiff", "tif",
+                "dng", "raw", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw",
+                "nrw", "kdc", "dcr", "erf", "mrw", "rwl", "srf", "sr2",
+            ]
             if videoExts.contains(ext) { return .video }
             if audioExts.contains(ext) { return .audio }
             if imageExts.contains(ext) { return .image }
+
+            // Fallback: system type database (covers odd extensions / no extension).
+            if !ext.isEmpty, let ut = UTType(filenameExtension: ext) {
+                if ut.conforms(to: .movie) || ut.conforms(to: .video) { return .video }
+                if ut.conforms(to: .audio) { return .audio }
+                if ut.conforms(to: .image) || ut.conforms(to: .rawImage) { return .image }
+            }
             return nil
         }
     }

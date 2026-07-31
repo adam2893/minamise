@@ -1,0 +1,6 @@
+1.0.1 更新内容
+
+• RAW 照片（含 Apple ProRAW .dng）现可转换为 JPEG、PNG、HEIC，而不仅是移除元数据
+• 增强相机 RAW 格式识别
+• 转换 RAW 静图时解码更可靠
+• 从“照片”分享时更好地识别 RAW
