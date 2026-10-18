@@ -344,3 +344,5 @@
 "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "Sumber HDR (%@). Pengodean ulang meratakan ke SDR. Pilih Hapus Metadata Saja untuk mempertahankan HDR.";
 "Space saved" = "Ruang dihemat";
 "Drag to compare" = "Geser untuk membandingkan";
+"Scan Now" = "Pindai Sekarang";
+"Scan Again" = "Pindai Lagi";

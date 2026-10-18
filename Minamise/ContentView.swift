@@ -123,7 +123,7 @@ struct ContentView: View {
             }
             optionsLinkSection
             savingsSection
-            if viewModel.isBatch || !viewModel.multiOutputResults.isEmpty {
+            if !viewModel.batchResults.isEmpty {
                 batchResultsSection
             } else if let url = viewModel.resultURL {
                 outputSection(url: url)
@@ -605,29 +605,23 @@ struct ContentView: View {
     private var batchResultsSection: some View {
         Section("Batch Results") {
             let succeeded = viewModel.batchResults
-            if succeeded.isEmpty {
-                Text("No completed outputs yet.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(succeeded) { job in
-                    if let url = job.resultURL {
-                        HStack {
-                            Text(job.displayName)
-                                .lineLimit(1)
-                            Spacer()
-                            ShareLink(item: url) {
-                                Label("Share", systemImage: "square.and.arrow.up")
-                            }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.bordered)
+            ForEach(succeeded) { job in
+                if let url = job.resultURL {
+                    HStack {
+                        Text(job.displayName)
+                            .lineLimit(1)
+                        Spacer()
+                        ShareLink(item: url) {
+                            Label("Share", systemImage: "square.and.arrow.up")
                         }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.bordered)
                     }
                 }
-                Text("\(succeeded.count) " + String(localized: "ready") + " · \(viewModel.batchFailedCount) " + String(localized: "failed"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
+            Text("\(succeeded.count) " + String(localized: "ready") + " · \(viewModel.batchFailedCount) " + String(localized: "failed"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 

@@ -170,14 +170,31 @@ struct LibraryCleanerView: View {
                 }
             } else if viewModel.candidates.isEmpty {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("No large items found", systemImage: "checkmark.circle")
-                            .font(.headline)
-                        Text("Try lowering the minimum sizes or including more media.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    if viewModel.lastScanDate == nil {
+                        ContentUnavailableView {
+                            Label("Scan for large items", systemImage: "photo.on.rectangle.angled")
+                        } description: {
+                            Text("Find large videos and photos and minamise them on-device. Nothing is uploaded.")
+                        } actions: {
+                            Button("Scan Now") {
+                                Task { await viewModel.scan() }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(!viewModel.canScan)
+                        }
+                    } else {
+                        ContentUnavailableView {
+                            Label("No large items found", systemImage: "checkmark.circle")
+                        } description: {
+                            Text("Try lowering the minimum sizes or including more media.")
+                        } actions: {
+                            Button("Scan Again") {
+                                Task { await viewModel.scan() }
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(!viewModel.canScan)
+                        }
                     }
-                    .padding(.vertical, 4)
                 }
             } else {
                 Section {

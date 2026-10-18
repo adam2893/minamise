@@ -344,3 +344,5 @@
 "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "HDR 소스(%@). 다시 인코딩하면 SDR로 변환됩니다. HDR을 유지하려면 '메타데이터만 제거'를 선택하세요.";
 "Space saved" = "절약한 공간";
 "Drag to compare" = "드래그하여 비교";
+"Scan Now" = "지금 스캔";
+"Scan Again" = "다시 스캔";

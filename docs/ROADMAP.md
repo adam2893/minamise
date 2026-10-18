@@ -53,7 +53,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
 - [x] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels — shipped in 1.11.0 (27)
 - [ ] **Subtle motion** for queue/progress updates, respecting Reduce Motion
-- [ ] **Empty states** with `ContentUnavailableView` where a section has nothing to show
+- [x] **Empty states** with `ContentUnavailableView` where a section has nothing to show — shipped in 1.12.0 (28)
 - [ ] **iPad check**: constrain the Form width or reconsider layout if it feels stretched
 - [ ] Refresh App Store screenshots after the polish pass
 
@@ -87,7 +87,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [x] `ci.yml`: run the 103 unit tests on push/PR
+- [x] `ci.yml`: run the 104 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target

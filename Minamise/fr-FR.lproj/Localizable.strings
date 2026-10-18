@@ -344,3 +344,5 @@
 "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "Source HDR (%@). Le réencodage l’abaisse en SDR. Choisissez Supprimer uniquement les métadonnées pour préserver le HDR.";
 "Space saved" = "Espace économisé";
 "Drag to compare" = "Faites glisser pour comparer";
+"Scan Now" = "Scanner maintenant";
+"Scan Again" = "Scanner à nouveau";

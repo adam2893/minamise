@@ -69,6 +69,18 @@ final class LibraryCleanerViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.canScan)
     }
 
+    func testScanRecordsCompletionDate() async {
+        let viewModel = LibraryCleanerViewModel(
+            scanner: makeScanner(),
+            authorizer: StubAuthorizer(status: .authorized)
+        )
+        XCTAssertNil(viewModel.lastScanDate)
+
+        await viewModel.scan()
+
+        XCTAssertNotNil(viewModel.lastScanDate)
+    }
+
     func testSelectionTotals() async {
         let viewModel = LibraryCleanerViewModel(
             scanner: makeScanner(),
@@ -135,5 +147,6 @@ final class LibraryCleanerViewModelTests: XCTestCase {
         XCTAssertNotNil(viewModel.errorMessage)
         XCTAssertFalse(viewModel.isScanning)
         XCTAssertTrue(viewModel.candidates.isEmpty)
+        XCTAssertNil(viewModel.lastScanDate)
     }
 }
