@@ -1,0 +1,66 @@
+# Minamise
+
+Free, ad-free, **on-device** media compressor for iPhone and iPad.  
+Shrink and convert video, photos, and audio — privately. Optional tips support development and never unlock features.
+
+**App source:** proprietary  
+**Bundled FFmpegKit:** LGPL-3.0 (see About in-app + `Vendor/`)
+
+---
+
+## Status (18 Oct 2026)
+
+| | |
+|--|--|
+| **App Review** | **1.0.0 submitted** |
+| **TestFlight** | **1.0.3 (build 14)** — UI polish, localization, iOS 18 minimum |
+| **Next feature** | **1.1 Library Cleaner** (Photos scan → review → compress) |
+
+Full detail: **[STATUS.md](STATUS.md)** · Engineering: **[PROGRESS.md](PROGRESS.md)**
+
+---
+
+## Stack
+
+- iOS 18+ · Swift 5.9+ · SwiftUI · MVVM  
+- **HardwareEncoder** — H.264 / HEVC (VideoToolbox)  
+- **FFmpegEngine** — AV1, audio (vendored FFmpegKit)  
+- **ImageIO** — JPEG / PNG / HEIC / RAW  
+- Share extension + App Group  
+- fastlane + GitHub Actions (Xcode 26) → TestFlight  
+
+---
+
+## Docs
+
+| Doc | |
+|-----|--|
+| [STATUS.md](STATUS.md) | Current release state + roadmap |
+| [PROGRESS.md](PROGRESS.md) | Architecture & progress |
+| [docs/SPEC_1.1_LIBRARY_CLEANER.md](docs/SPEC_1.1_LIBRARY_CLEANER.md) | 1.1 spec |
+| [APP_STORE_OPTIMIZATION_PLAN.md](APP_STORE_OPTIMIZATION_PLAN.md) | ASO |
+| [docs/VERSIONING.md](docs/VERSIONING.md) | Build numbers |
+| [docs/GITHUB_ACTIONS.md](docs/GITHUB_ACTIONS.md) | CI |
+| [docs/PRIVACY.md](docs/PRIVACY.md) / [docs/SUPPORT.md](docs/SUPPORT.md) | Public pages source |
+
+---
+
+## Develop
+
+```bash
+xcodegen generate
+open Minamise.xcodeproj
+```
+
+```bash
+# Unit tests
+xcodebuild test -project Minamise.xcodeproj -scheme Minamise \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -only-testing:MinamiseTests
+```
+
+```bash
+# TestFlight (cloud Mac — required for App Store Connect SDK)
+gh workflow run testflight.yml --ref main
+```
+
+Never commit `.env`, `AuthKey_*.p8`, or `build/`.

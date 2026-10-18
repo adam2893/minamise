@@ -3,7 +3,8 @@
 **App:** Minamise  
 **Developer:** Adam Newbold  
 **Website:** https://adam2893.github.io/minamise/  
-**Platform:** iPhone & iPad (iOS 17+)
+**Project status:** see repo `STATUS.md` (engineering); this page is the public support copy.  
+**Platform:** iPhone & iPad (iOS 18+)
 
 ---
 

@@ -1,9 +1,14 @@
 # Minamise 1.1 — Library Cleaner (Product + Engineering Spec)
 
-**Status:** Draft for implementation  
+**Status:** Spec ready · **implementation started** (candidate model, settings, heuristics, and PhotoKit scan landed)  
 **App version target:** 1.1.0  
-**Platform:** iOS 17+ (existing deployment target)  
+**Platform:** iOS 18+ (current deployment target)  
 **Date:** 2026-07-31  
+**Project status:** [STATUS.md](../STATUS.md) — 1.0.0 in App Review; 1.0.2 on TestFlight  
+
+**Prerequisite code already in tree:**
+- `Minamise/Library/PhotoLibraryProbe.swift` — auth, resource size, codec hint helpers  
+- `docs/SPIKE_PHOTOS_LIBRARY.md` — API decisions  
 
 **Docs basis (Context7 / Apple):**
 - PhotoKit — authorization, limited library, fetch, edit, delete, create  
@@ -133,7 +138,7 @@ Apple does **not** expose a single “asset.fileSize” on `PHAsset` in the high
 1. **`PHAssetResource.assetResources(for:)`**  
    - Inspect `PHAssetResource` types: full-size photo, video, paired video, adjustment data, etc.  
    - Prefer original/full-size resources over derivatives.  
-   - Read byte size via supported resource metadata APIs available on the deployment OS (implementation spike must verify on iOS 17/18 device; fall back to exporting a file URL and using `FileManager` attributes when metadata is missing).
+   - Read byte size via supported resource metadata APIs available on the deployment OS (implementation spike must verify on iOS 18/26 device; fall back to exporting a file URL and using `FileManager` attributes when metadata is missing).
 
 2. **Optional deep probe (sampled / on expand)**  
    - `PHImageManager.requestAVAsset(forVideo:options:)` with  
@@ -200,7 +205,7 @@ PHPhotoLibrary.shared().register(self) // PHPhotoLibraryChangeObserver
 ### 4.8 Limited library picker
 When `.limited`, provide control to expand selection (UIKit bridge from SwiftUI):
 - `PHPhotoLibrary.shared().presentLimitedLibraryPicker(from:)`  
-  (or current SwiftUI-friendly equivalent on iOS 17+).
+  (or current SwiftUI-friendly equivalent on iOS 18+).
 
 ---
 
@@ -471,7 +476,7 @@ Minamise/
 2. **Default min sizes** 50 MB video / 3 MB photo — OK for AU users with 4K?  
 3. Delete originals: allow only when new asset `localIdentifier` confirmed? (Yes.)  
 4. Should minamised assets go into an album **“Minamise”**? (Nice; limited mode album APIs restricted — create album only when `.authorized`.)  
-5. Exact public API for resource file size on iOS 17/18 — **spike first day**.
+5. Exact public API for resource file size on iOS 18/26 — **spike before wiring the UI**.
 
 ---
 

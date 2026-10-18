@@ -2,6 +2,9 @@ Act as an expert iOS developer specializing in SwiftUI, AVFoundation, media proc
 
 I am building a free (as in price), ad-free, **proprietary** iOS app named "Minamise". The app minimizes the file size of video, audio, and images. App source is closed; bundled FFmpegKit remains LGPL and must keep a minimal third-party notice + library source link. 
 
+**Living project status (read first):** `STATUS.md` — releases, TestFlight, App Review, and roadmap (1.1 Library Cleaner).  
+**Engineering snapshot:** `PROGRESS.md`. **1.1 spec:** `docs/SPEC_1.1_LIBRARY_CLEANER.md`.
+
 Because the original `ffmpeg-kit` is discontinued, and because software-encoding H.265 via FFmpeg melts iPhones, we are using a HYBRID ARCHITECTURE. 
 
 Please generate the foundational architecture, core logic, and initial UI based on the following strict requirements:
@@ -16,7 +19,7 @@ You must design the UI to look like a premium, native Apple utility app.
 
 ### 2. Project Context & Tech Stack
 - **App Name:** Minamise
-- **Language:** Swift 5.9+ / iOS 17+ target.
+- **Language:** Swift 5.9+ / iOS 18+ target.
 - **UI Framework:** SwiftUI.
 - **Architecture:** MVVM. Strictly separate the encoding engines from the UI.
 - **Dependencies:** 

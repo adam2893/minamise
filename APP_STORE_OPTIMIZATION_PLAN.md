@@ -1,12 +1,21 @@
 # Minamise App Store Optimisation Plan
 
-**Status:** Launch plan  
+**Status:** 1.0.0 **submitted** to App Review · 1.0.3 on TestFlight · 1.1 Library Cleaner planned  
 **Owner:** Product / Marketing  
-**Last updated:** 31 July 2026
+**Last updated:** 31 July 2026  
+**Live project status:** [STATUS.md](STATUS.md)
 
 This is a publishing and measurement plan for Minamise. It is intentionally grounded in the product that exists today: a free, ad-free, on-device utility for compressing, converting, batch-processing, and stripping metadata from videos, photos, and audio.
 
-It is not a commitment to advertise unsupported outcomes. In particular, do not promise background AV1 encoding, cloud processing, automatic deletion of originals, or an automated Photos-library scan until those features ship.
+It is not a commitment to advertise unsupported outcomes. In particular, do not promise background AV1 encoding, cloud processing, automatic deletion of originals, or an automated Photos-library scan until **1.1 Library Cleaner** ships (see `docs/SPEC_1.1_LIBRARY_CLEANER.md`).
+
+### Release snapshot (ASO-relevant)
+
+| Version | Channel | ASO action |
+|---------|---------|------------|
+| 1.0.0 | App Review | First public listing; use current metadata + en-US/en-AU screenshots |
+| 1.0.2 | TestFlight | Patch What’s New (metadata fix) — submit after 1.0.0 is live |
+| 1.1.0 | Planned | New screenshots + promo: “Scan Photos and reclaim space” |
 
 ## 1. Positioning
 
