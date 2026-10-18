@@ -89,7 +89,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 - [x] `ci.yml`: run the 104 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
-- [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
+- [x] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests — audited + XXXL smoke test in 1.16.0 (32)
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
 - [ ] iOS 26 visual QA + refreshed App Store screenshots (system design is already inherited; no custom glass)
 - [ ] Instruments signposts around decode / encode / mux; baseline table per codec + device

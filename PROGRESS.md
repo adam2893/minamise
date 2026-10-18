@@ -8,11 +8,11 @@
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **104** unit tests (`MinamiseTests`) |
-| Marketing version | **1.15.0** (`project.yml`) |
-| Latest TestFlight | **1.15.0 (31)** |
+| Marketing version | **1.16.0** (`project.yml`) |
+| Latest TestFlight | **1.16.0 (32)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **Accessibility audit** |
+| Next major feature | **Localization key-coverage test** |
 
 ---
 
@@ -43,6 +43,7 @@
 | **Toolbar (1.13)** | One About icon; Appearance moved into About with the same persisted setting. |
 | **Motion (1.14)** | `subtleAnimation` modifier: snappy transitions for queue/progress, disabled by Reduce Motion. |
 | **iPad (1.15)** | `readableWidth` keeps main forms at a 720 pt centered column. |
+| **Accessibility (1.16)** | `AccessibilityUITests`: XCUITest audit (filtered advisories) + Accessibility XXXL hittability check. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -93,6 +94,7 @@
 | **1.13.0** | Toolbar simplified to About; Appearance picker lives in About |
 | **1.14.0** | Reduce Motion aware queue and progress transitions |
 | **1.15.0** | iPad readable-width column for main forms |
+| **1.16.0** | Accessibility UI audit and large-text smoke test |
 
 ### Notable fixes (lifetime)
 
