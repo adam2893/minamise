@@ -311,3 +311,13 @@
 "The original could not be deleted." = "L'original n'a pas pu être supprimé.";
 "Saved, but couldn't delete the original: %@" = "Enregistré, mais impossible de supprimer l'original : %@";
 "1 item" = "1 élément";
+"Minamise File" = "Minamise un fichier";
+"Minamise a media file on-device." = "Minamisez un fichier multimédia sur l'appareil.";
+"Preset" = "Préréglage";
+"This file type isn't supported." = "Ce type de fichier n'est pas pris en charge.";
+"This preset doesn't support that file type." = "Ce préréglage ne prend pas en charge ce type de fichier.";
+"The file could not be read." = "Le fichier n'a pas pu être lu.";
+"The encoded file is empty." = "Le fichier encodé est vide.";
+"Trim Start" = "Début du rognage";
+"Trim End" = "Fin du rognage";
+"Trim end must be after trim start." = "La fin doit être après le début.";

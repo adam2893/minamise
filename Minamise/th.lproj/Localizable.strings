@@ -311,3 +311,13 @@
 "The original could not be deleted." = "ไม่สามารถลบต้นฉบับ";
 "Saved, but couldn't delete the original: %@" = "บันทึกแล้ว แต่ลบต้นฉบับไม่ได้: %@";
 "1 item" = "1 รายการ";
+"Minamise File" = "Minamise ไฟล์";
+"Minamise a media file on-device." = "Minamise ไฟล์สื่อบนอุปกรณ์";
+"Preset" = "พรีเซ็ต";
+"This file type isn't supported." = "ไม่รองรับไฟล์ประเภทนี้";
+"This preset doesn't support that file type." = "พรีเซ็ตนี้ไม่รองรับไฟล์ประเภทนั้น";
+"The file could not be read." = "ไม่สามารถอ่านไฟล์ได้";
+"The encoded file is empty." = "ไฟล์ที่เข้ารหัสว่างเปล่า";
+"Trim Start" = "เริ่มตัด";
+"Trim End" = "สิ้นสุดการตัด";
+"Trim end must be after trim start." = "จุดสิ้นสุดต้องอยู่หลังจุดเริ่มต้น";

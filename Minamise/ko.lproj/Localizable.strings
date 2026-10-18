@@ -311,3 +311,13 @@
 "The original could not be deleted." = "원본을 삭제할 수 없습니다.";
 "Saved, but couldn't delete the original: %@" = "저장했지만 원본을 삭제할 수 없습니다: %@";
 "1 item" = "1개 항목";
+"Minamise File" = "파일 Minamise";
+"Minamise a media file on-device." = "기기에서 미디어 파일을 Minamise합니다.";
+"Preset" = "프리셋";
+"This file type isn't supported." = "이 파일 형식은 지원되지 않습니다.";
+"This preset doesn't support that file type." = "이 프리셋은 해당 파일 형식을 지원하지 않습니다.";
+"The file could not be read." = "파일을 읽을 수 없습니다.";
+"The encoded file is empty." = "인코딩된 파일이 비어 있습니다.";
+"Trim Start" = "자르기 시작";
+"Trim End" = "자르기 끝";
+"Trim end must be after trim start." = "끝은 시작보다 뒤여야 합니다.";

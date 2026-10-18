@@ -29,7 +29,7 @@ and record thermal state — simulator numbers are not useful.
 
 ## Next — small, high leverage
 
-- [ ] **Shortcuts / App Intents**: "Minamise File" action with profile, destination, trim
+- [x] **Shortcuts / App Intents**: "Minamise File" action with preset, trim, strip metadata; returns a file for Shortcuts to save
 - [ ] **ETA + completion notification** for long encodes (local notification only)
 - [ ] **Share extension**: accept multiple items (raise activation rule from 1)
 - [ ] **Default save destination**: optional auto-save to Photos; remember last Files folder

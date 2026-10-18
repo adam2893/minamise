@@ -207,10 +207,7 @@ final class LibraryEncodeCoordinator {
     }
 
     private func makeEngine(for profile: EncodingProfile) -> any MediaEncoderProtocol {
-        if let hardware = HardwareEncoder.encoder(for: profile) {
-            return hardware
-        }
-        return FFmpegEngine(codecID: profile.id.rawValue)
+        MediaEngineFactory.make(for: profile)
     }
 
     private func run(

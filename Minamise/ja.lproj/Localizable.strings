@@ -311,3 +311,13 @@
 "The original could not be deleted." = "元の項目を削除できませんでした。";
 "Saved, but couldn't delete the original: %@" = "保存しましたが、元の項目を削除できませんでした: %@";
 "1 item" = "1件";
+"Minamise File" = "ファイルを Minamise";
+"Minamise a media file on-device." = "メディアファイルを端末内で Minamise します。";
+"Preset" = "プリセット";
+"This file type isn't supported." = "このファイル形式はサポートされていません。";
+"This preset doesn't support that file type." = "このプリセットはそのファイル形式に対応していません。";
+"The file could not be read." = "ファイルを読み込めませんでした。";
+"The encoded file is empty." = "エンコードされたファイルが空です。";
+"Trim Start" = "トリミング開始";
+"Trim End" = "トリミング終了";
+"Trim end must be after trim start." = "終了は開始より後にしてください。";

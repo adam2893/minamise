@@ -311,3 +311,13 @@
 "The original could not be deleted." = "无法删除原始文件。";
 "Saved, but couldn't delete the original: %@" = "已保存，但无法删除原始文件：%@";
 "1 item" = "1 个项目";
+"Minamise File" = "Minamise 文件";
+"Minamise a media file on-device." = "在设备上对媒体文件进行 Minamise。";
+"Preset" = "预设";
+"This file type isn't supported." = "不支持此文件类型。";
+"This preset doesn't support that file type." = "此预设不支持该文件类型。";
+"The file could not be read." = "无法读取文件。";
+"The encoded file is empty." = "编码后的文件为空。";
+"Trim Start" = "修剪起点";
+"Trim End" = "修剪终点";
+"Trim end must be after trim start." = "终点必须晚于起点。";

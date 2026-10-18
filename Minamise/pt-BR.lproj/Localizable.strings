@@ -311,3 +311,13 @@
 "The original could not be deleted." = "O original não pôde ser excluído.";
 "Saved, but couldn't delete the original: %@" = "Salvo, mas não foi possível excluir o original: %@";
 "1 item" = "1 item";
+"Minamise File" = "Arquivo Minamise";
+"Minamise a media file on-device." = "Minamise um arquivo de mídia no dispositivo.";
+"Preset" = "Predefinição";
+"This file type isn't supported." = "Este tipo de arquivo não é compatível.";
+"This preset doesn't support that file type." = "Esta predefinição não é compatível com esse tipo de arquivo.";
+"The file could not be read." = "O arquivo não pôde ser lido.";
+"The encoded file is empty." = "O arquivo codificado está vazio.";
+"Trim Start" = "Início do Corte";
+"Trim End" = "Fim do Corte";
+"Trim end must be after trim start." = "O fim deve ser depois do início.";
