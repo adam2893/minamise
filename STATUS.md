@@ -15,9 +15,10 @@
 | **1.0.1** | Shipped to TestFlight earlier (RAW profile detection) |
 | **1.0.2** | Earlier TestFlight build 12 (metadata preserve fix) |
 | **1.0.3** | Earlier TestFlight build 15 (UI polish, localization, iOS 18 minimum) |
-| **1.1.0** | **On TestFlight** — build **16** (Library Cleaner; localized) |
-| Local marketing version in `project.yml` | `1.1.0` |
-| Unit tests | **73** passing (`MinamiseTests`) |
+| **1.1.0** | Earlier TestFlight build 16 (Library Cleaner; localized) |
+| **1.2.0** | **On TestFlight** — build **17** (Shortcuts / App Intents) |
+| Local marketing version in `project.yml` | `1.2.0` |
+| Unit tests | **80** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
 
@@ -54,8 +55,8 @@
 | 1.0.1 | TF | TestFlight | RAW as image + convert profiles |
 | 1.0.2 | 12 | Earlier TestFlight | Preserve EXIF/GPS when strip off; video metadata copy |
 | 1.0.3 | 15 | Earlier TestFlight | Options screen, sticky action bar, thumbnails, 8-language localization, iOS 18 minimum, GIF estimate fix |
-| 1.1.0 | **16** | TestFlight | Library Cleaner: scan, select, encode, save new assets, opt-in delete; localized |
-| 1.1.0 | **16** | TestFlight | Library Cleaner (Photos scan) |
+| 1.1.0 | 16 | Earlier TestFlight | Library Cleaner: scan, select, encode, save new assets, opt-in delete; localized |
+| 1.2.0 | **17** | TestFlight | Shortcuts / App Intents “Minamise File” action |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
@@ -66,8 +67,8 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 ### Near term (after 1.0.0 decision)
 
 1. Monitor App Review for 1.0.0.  
-2. On **Ready for Sale**: release, then submit **1.0.3** (or next patch) with What’s New.  
-3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.0.3** (product call).
+2. On **Ready for Sale**: release the 1.0 line, then submit **1.2.0** (or next version) with What’s New.  
+3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.2.0** (product call).
 
 ### 1.1 — Library Cleaner (headline)
 
@@ -79,7 +80,11 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 MVP: full/limited Photos auth, fast resource scan, estimates, select → encode → save **new** assets, foreground queue.  
 Not in 1.1.0: silent full-library rewrite, BGProcessing (later), Live Photo/RAW bulk by default.
 
-### 1.1.x / 1.2+ (backlog)
+### 1.2 — Shortcuts / App Intents
+
+**Shipped:** 1.2.0 (build 17). “Minamise File” action with preset, trim, strip metadata; returns a file for Shortcuts to save.
+
+### 1.3+ (backlog)
 
 - BGProcessing when on power  
 - In-place Photos content editing experiments  

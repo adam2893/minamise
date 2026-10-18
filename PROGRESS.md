@@ -7,9 +7,9 @@
 | Field | Value |
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
-| Tests | **73** unit tests (`MinamiseTests`) |
-| Marketing version | **1.1.0** (`project.yml`) |
-| Latest TestFlight | **1.1.0 (16)** |
+| Tests | **80** unit tests (`MinamiseTests`) |
+| Marketing version | **1.2.0** (`project.yml`) |
+| Latest TestFlight | **1.2.0 (17)** |
 | App Review | **1.0.0 submitted** |
 | Next major feature | **1.1 Library Cleaner** |
 
@@ -28,6 +28,7 @@
 | **MinamiseShare** | Share extension → App Group inbox → `minamise://import`. |
 | **PhotoLibraryProbe** | 1.1 spike helpers (not user-facing yet). |
 | **LibraryCleaner (1.1)** | PhotoKit scan, candidate list, selection, HEVC/HEIC staging + save, opt-in delete, localized UI. |
+| **Shortcuts (1.2)** | `MinamiseFileIntent` + App Shortcuts action; shared `MediaEngineFactory`. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -64,6 +65,7 @@
 | **1.0.2** | Fix: metadata no longer always stripped on image convert; video metadata copy when strip off |
 | **1.0.3** | UI polish (Options screen, sticky action bar, thumbnails), 8-language localization, iOS 18 minimum, GIF estimate fix |
 | **1.1.0** | Library Cleaner (Photos scan, select, balanced HEVC/HEIC, save new assets, opt-in delete), fully localized |
+| **1.2.0** | Shortcuts / App Intents “Minamise File” action: preset, trim, strip metadata; returns a file |
 
 ### Notable fixes (lifetime)
 

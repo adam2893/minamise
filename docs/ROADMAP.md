@@ -29,7 +29,7 @@ and record thermal state — simulator numbers are not useful.
 
 ## Next — small, high leverage
 
-- [x] **Shortcuts / App Intents**: "Minamise File" action with preset, trim, strip metadata; returns a file for Shortcuts to save
+- [x] **Shortcuts / App Intents**: "Minamise File" action with preset, trim, strip metadata; returns a file for Shortcuts to save — shipped in 1.2.0 (17)
 - [ ] **ETA + completion notification** for long encodes (local notification only)
 - [ ] **Share extension**: accept multiple items (raise activation rule from 1)
 - [ ] **Default save destination**: optional auto-save to Photos; remember last Files folder
@@ -86,7 +86,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [ ] `ci.yml`: run the 73 unit tests on push/PR (currently only the manual TestFlight job)
+- [ ] `ci.yml`: run the 80 unit tests on push/PR (currently only the manual TestFlight job)
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
