@@ -20,8 +20,12 @@ final class MinamiseViewModel {
     var profileKind: EncodingProfile.Kind = .highEfficiency
     var qualityFraction: Double = 0.5
     var stripMetadata: Bool = false
-    var progress: EncodingProgress = .idle
+    var progress: EncodingProgress = .idle {
+        didSet { refreshETA() }
+    }
     var isEncoding = false
+    /// Seconds left for the running encode; nil until ~5% progress.
+    var etaSeconds: TimeInterval?
     var errorMessage: String?
     var errorLog: String?
     var pendingExportURL: URL?
@@ -70,6 +74,22 @@ final class MinamiseViewModel {
     var jobCount: Int { jobs.count }
     var progressFraction: Double { progress.fraction }
     var progressMessage: String? { progress.message }
+
+    /// Human-readable ETA for the action bar. Minutes only — seconds jitter.
+    var etaDisplay: String? {
+        guard isEncoding, let eta = etaSeconds else { return nil }
+        if eta < 60 { return String(localized: "Less than 1 min left") }
+        let minutes = max(1, Int((eta / 60).rounded()))
+        return String(format: String(localized: "About %lld min left"), Int64(minutes))
+    }
+
+    /// Encoder speed multiplier (e.g. "1.7×") when the engine reports one.
+    var speedDisplay: String? {
+        guard isEncoding, let speed = progress.speed, speed > 0, speed.isFinite else {
+            return nil
+        }
+        return speed.formatted(.number.precision(.fractionLength(1))) + "×"
+    }
 
     /// Single type if all jobs agree; nil if mixed/empty.
     var detectedMediaType: EncodingProfile.MediaType? {
@@ -141,6 +161,7 @@ final class MinamiseViewModel {
     // MARK: Private
 
     private var encodeTask: Task<Void, Never>?
+    private var encodeStartedAt: Date?
     private var isConsumingSharedImport = false
     private var sharedImportPending = false
     @ObservationIgnored private var savingsObserver: Task<Void, Never>?
@@ -524,6 +545,8 @@ final class MinamiseViewModel {
         batchFailedCount = 0
         multiOutputResults = []
         progress = .idle
+        etaSeconds = nil
+        encodeStartedAt = nil
         for i in jobs.indices {
             jobs[i].status = .pending
             jobs[i].progressFraction = 0
@@ -582,13 +605,20 @@ final class MinamiseViewModel {
         guard canStart else { return }
         resultReset()
         Haptics.start()
+        // Videos are the encodes long enough to outlive a background grace
+        // period; ask for the completion banner only when one starts.
+        if detectedMediaType == .video {
+            EncodeNotifications.requestAuthorizationIfNeeded()
+        }
         if multiOutputKinds.isEmpty {
             encodeTask = Task { [weak self] in
                 await self?.runBatch()
+                self?.postCompletionIfNeeded()
             }
         } else {
             encodeTask = Task { [weak self] in
                 await self?.runMultiOutput()
+                self?.postCompletionIfNeeded()
             }
         }
     }
@@ -607,6 +637,7 @@ final class MinamiseViewModel {
 
     private func runBatch() async {
         isEncoding = true
+        encodeStartedAt = .now
         encodeLifecycle.begin()
         batchCompletedCount = 0
         batchFailedCount = 0
@@ -745,10 +776,13 @@ final class MinamiseViewModel {
             // Single-item: mirror into main progress bar.
             if jobs.count == 1 {
                 progress = update
-            } else if update.message != nil {
+            } else {
+                // Batch: track the current item, its speed and its file name.
+                let name = jobs[index].displayName
                 progress = .running(
                     fraction: (Double(batchCompletedCount) + update.fraction) / Double(jobs.count),
-                    message: "\(jobs[index].displayName): \(update.message ?? "")"
+                    speed: update.speed,
+                    message: update.message.map { "\(name): \($0)" } ?? name
                 )
             }
         }
@@ -828,12 +862,32 @@ final class MinamiseViewModel {
         activeEngine = nil
     }
 
+    /// Refresh the ETA whenever the main progress changes. Progress publishes
+    /// at ~1% steps, which keeps this cheap.
+    private func refreshETA() {
+        guard isEncoding, progress.phase == .running,
+              let started = encodeStartedAt else { return }
+        let elapsed = Date.now.timeIntervalSince(started)
+        if let remaining = EncodeETA.remaining(elapsed: elapsed, fraction: progress.fraction) {
+            etaSeconds = remaining
+        }
+    }
+
+    /// One local banner for an encode that finished while the app was away.
+    private func postCompletionIfNeeded() {
+        guard !isEncoding,
+              let message = progress.message,
+              progress.phase == .succeeded || progress.phase == .failed else { return }
+        EncodeNotifications.postCompletion(message: message)
+    }
+
     // MARK: - Multi-output
 
     /// Run one source through multiple output formats sequentially.
     private func runMultiOutput() async {
         guard let source = jobs.first?.sourceURL else { return }
         isEncoding = true
+        encodeStartedAt = .now
         encodeLifecycle.begin()
         batchCompletedCount = 0
         batchFailedCount = 0

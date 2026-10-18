@@ -336,3 +336,5 @@
 "System (device)" = "Sistema (dispositivo)";
 "Reopen Minamise to apply." = "Vuelve a abrir Minamise para aplicar el cambio.";
 "System follows your device language. A change applies after you reopen the app." = "Sistema sigue el idioma del dispositivo. El cambio se aplica al volver a abrir la app.";
+"Less than 1 min left" = "Queda menos de 1 min";
+"About %lld min left" = "Quedan unos %lld min";

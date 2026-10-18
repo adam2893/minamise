@@ -30,7 +30,7 @@ and record thermal state — simulator numbers are not useful.
 ## Next — small, high leverage
 
 - [x] **Shortcuts / App Intents**: "Minamise File" action with preset, trim, strip metadata; returns a file for Shortcuts to save — shipped in 1.2.0 (17)
-- [ ] **ETA + completion notification** for long encodes (local notification only)
+- [x] **ETA + completion notification** for long encodes (local notification only) — shipped in 1.7.0 (23)
 - [x] **Share extension**: accepts up to 10 items; pending batches merge and append to the queue — shipped in 1.3.0 (18)
 - [x] **Default save destination**: Match Source / Photos / Files; auto-save to Photos; Files uses the system’s remembered folder — shipped in 1.4.0 (19)
 - [x] **HDR policy**: detect HDR10 / HLG / Dolby Vision and warn before SDR re-encode; Strip Metadata Only preserves the original — shipped in 1.5.0 (20)
@@ -48,7 +48,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Media thumbnails** in source + queue rows (ImageIO / AVAssetImageGenerator + cache)
 - [x] **Progressive disclosure**: move Destination, Target Size, Multi-Output, Presets, Advanced into an Options screen
 - [ ] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows
-- [ ] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
+- [x] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
 - [ ] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta
 - [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
 - [ ] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels
@@ -87,7 +87,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [x] `ci.yml`: run the 95 unit tests on push/PR
+- [x] `ci.yml`: run the 99 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target

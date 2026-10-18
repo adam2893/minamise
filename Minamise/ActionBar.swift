@@ -17,9 +17,24 @@ struct ActionBar: View {
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
+                        if let speed = viewModel.speedDisplay {
+                            Text(speed)
+                                .font(.caption)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        if let eta = viewModel.etaDisplay {
+                            Text(eta)
+                                .font(.caption)
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                                .foregroundStyle(.secondary)
+                                .layoutPriority(1)
+                        }
                         if viewModel.isBatch, !viewModel.batchProgressLabel.isEmpty {
                             Text(viewModel.batchProgressLabel)
                                 .font(.caption)
+                                .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
                     }
