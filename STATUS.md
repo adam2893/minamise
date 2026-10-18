@@ -32,8 +32,9 @@
 | **1.15.0** | Earlier TestFlight build 31 (readable width on iPad) |
 | **1.16.0** | Earlier TestFlight build 32 (accessibility UI audit) |
 | **1.17.0** | Earlier TestFlight build 33 (localization coverage tests) |
-| **1.18.0** | **On TestFlight** — build **34** (German localization) |
-| Local marketing version in `project.yml` | `1.18.0` |
+| **1.18.0** | Earlier TestFlight build 34 (German localization) |
+| **1.19.0** | **On TestFlight** — build **35** (Italian localization) |
+| Local marketing version in `project.yml` | `1.19.0` |
 | Unit tests | **107** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | CI unit tests | GitHub Actions `ci.yml` on push/PR (latest stable Xcode) |
@@ -89,7 +90,8 @@
 | 1.15.0 | 31 | Earlier TestFlight | Readable 720 pt form column on iPad |
 | 1.16.0 | 32 | Earlier TestFlight | XCUITest accessibility audit + Accessibility XXXL smoke test |
 | 1.17.0 | 33 | Earlier TestFlight | Localization key-format parity tests + per-locale UI snapshots |
-| 1.18.0 | **34** | TestFlight | German UI localization (10 languages incl. English) |
+| 1.18.0 | 34 | Earlier TestFlight | German UI localization (10 languages incl. English) |
+| 1.19.0 | **35** | TestFlight | Italian UI localization (11 languages incl. English) |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
@@ -100,8 +102,8 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 ### Near term (after 1.0.0 decision)
 
 1. Monitor App Review for 1.0.0.  
-2. On **Ready for Sale**: release the 1.0 line, then submit **1.18.0** (or next version) with What’s New.  
-3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.18.0** (product call).
+2. On **Ready for Sale**: release the 1.0 line, then submit **1.19.0** (or next version) with What’s New.  
+3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.19.0** (product call).
 
 ### 1.1 — Library Cleaner (headline)
 
