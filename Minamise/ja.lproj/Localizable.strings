@@ -252,3 +252,6 @@
 "FFmpegKit (LGPL) is bundled for some formats. See About → Third-Party for source links. System frameworks are provided by Apple." = "一部の形式のために FFmpegKit（LGPL）を同梱しています。ソースへのリンクは「情報」→「サードパーティ」をご覧ください。システムフレームワークは Apple が提供します。";
 "Questions: use Support in About, or the support URL on the App Store listing." = "ご質問は、「情報」内のサポート、または App Store のサポート URL をご利用ください。";
 "Options" = "オプション";
+"Several times larger than the source" = "ソースより数倍大きくなります";
+"Estimated Size" = "推定サイズ";
+"Change" = "変化";

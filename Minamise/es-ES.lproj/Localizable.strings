@@ -252,3 +252,6 @@
 "FFmpegKit (LGPL) is bundled for some formats. See About → Third-Party for source links. System frameworks are provided by Apple." = "FFmpegKit (LGPL) está incluido para algunos formatos. Consulta Acerca de → Terceros para los enlaces al código fuente. Los marcos del sistema los proporciona Apple.";
 "Questions: use Support in About, or the support URL on the App Store listing." = "Preguntas: usa Soporte en Acerca de o la URL de soporte de la página de App Store.";
 "Options" = "Opciones";
+"Several times larger than the source" = "Varias veces más grande que el original";
+"Estimated Size" = "Tamaño estimado";
+"Change" = "Cambio";

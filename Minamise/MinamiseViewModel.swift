@@ -136,6 +136,7 @@ final class MinamiseViewModel {
     private var activeEngine: (any MediaEncoderProtocol)?
     private let encodeLifecycle = EncodeLifecycle()
     var durationSeconds: Double?
+    var sourcePixelSize: CGSize?
 
     init() {
         loadBatchPresets()
@@ -437,6 +438,7 @@ final class MinamiseViewModel {
     private func syncDerivedFromJobs() {
         if jobs.isEmpty {
             durationSeconds = nil
+            sourcePixelSize = nil
             sizeEstimate = nil
         }
     }
@@ -461,6 +463,7 @@ final class MinamiseViewModel {
 
     private func loadDurationForFirstJob() {
         durationSeconds = nil
+        sourcePixelSize = nil
         guard let url = jobs.first?.sourceURL else { return }
         Task {
             let asset = AVURLAsset(url: url)
@@ -469,6 +472,12 @@ final class MinamiseViewModel {
                 if dur.isValid, dur.value != 0 {
                     let secs = CMTimeGetSeconds(dur)
                     if secs.isFinite, secs > 0 { durationSeconds = secs }
+                }
+                if let track = try? await asset.loadTracks(withMediaType: .video).first,
+                   let size = try? await track.load(.naturalSize),
+                   let transform = try? await track.load(.preferredTransform) {
+                    let rect = CGRect(origin: .zero, size: size).applying(transform)
+                    sourcePixelSize = CGSize(width: abs(rect.width), height: abs(rect.height))
                 }
             } catch {}
             recalculateEstimate()
@@ -486,7 +495,8 @@ final class MinamiseViewModel {
             currentBytes: bytes,
             currentURL: sourceURL,
             profile: selectedProfile,
-            durationSeconds: durationSeconds
+            durationSeconds: durationSeconds,
+            sourcePixelSize: sourcePixelSize
         )
     }
 

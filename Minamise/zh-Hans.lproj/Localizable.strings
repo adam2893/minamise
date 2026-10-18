@@ -252,3 +252,6 @@
 "FFmpegKit (LGPL) is bundled for some formats. See About → Third-Party for source links. System frameworks are provided by Apple." = "某些格式内置了 FFmpegKit（LGPL）。源码链接见“关于”→“第三方”。系统框架由 Apple 提供。";
 "Questions: use Support in About, or the support URL on the App Store listing." = "如有疑问，请使用“关于”中的支持，或 App Store 页面上的支持网址。";
 "Options" = "选项";
+"Several times larger than the source" = "比源文件大数倍";
+"Estimated Size" = "预计大小";
+"Change" = "变化";

@@ -193,13 +193,15 @@ enum MediaImporter {
     struct SizeEstimate {
         let currentBytes: Int64
         let estimatedBytes: Int64
-        let savingsPercent: Int  // 0-100
+        let savingsPercent: Int  // negative when the output is larger
 
         var savedBytes: Int64 { currentBytes - estimatedBytes }
         var savingsDisplay: String {
             if savingsPercent > 0 {
                 return "~\(savingsPercent)% " + String(localized: "smaller")
                     + " (\(ByteCountFormatter.string(fromByteCount: savedBytes, countStyle: .file)))"
+            } else if savingsPercent < -100 {
+                return String(localized: "Several times larger than the source")
             } else if savingsPercent < 0 {
                 return "~\(-savingsPercent)% " + String(localized: "larger")
             } else {
@@ -212,16 +214,27 @@ enum MediaImporter {
         currentBytes: Int64,
         currentURL: URL?,
         profile: EncodingProfile,
-        durationSeconds: Double?
+        durationSeconds: Double?,
+        sourcePixelSize: CGSize? = nil
     ) -> SizeEstimate? {
         guard currentBytes > 0 else { return nil }
+
+        // GIF is frame-by-frame palette data, so it usually grows instead of shrinking.
+        if profile.id == .convertToGIF {
+            return gifSizeEstimate(
+                currentBytes: currentBytes,
+                profile: profile,
+                durationSeconds: durationSeconds,
+                sourcePixelSize: sourcePixelSize
+            )
+        }
 
         let ratio: Double
         switch profile.id {
         case .highEfficiency:    ratio = 0.50
         case .maxCompatibility:  ratio = 0.90
         case .nextGenWeb:        ratio = 0.35
-        case .convertToGIF:       ratio = 0.20
+        case .convertToGIF:      ratio = 0.20  // handled above
         case .convertToJPEG:     ratio = 0.15
         case .convertToPNG:      ratio = 1.20
         case .convertToHEIC:     ratio = 0.50
@@ -251,7 +264,45 @@ enum MediaImporter {
         return SizeEstimate(
             currentBytes: currentBytes,
             estimatedBytes: max(estimated, 1024),
-            savingsPercent: max(-100, min(100, pct))
+            savingsPercent: pct
+        )
+    }
+
+    /// Rough GIF size: 20 fps, 256-colour dithered LZW, ~0.4 bytes per pixel per frame.
+    /// Deliberately conservative; GIF output depends heavily on motion and dithering.
+    private static func gifSizeEstimate(
+        currentBytes: Int64,
+        profile: EncodingProfile,
+        durationSeconds: Double?,
+        sourcePixelSize: CGSize?
+    ) -> SizeEstimate? {
+        let duration: Double
+        if profile.trimEnd > 0 {
+            duration = max(0.1, profile.trimEnd - profile.trimStart)
+        } else if let durationSeconds, durationSeconds > 0 {
+            duration = durationSeconds
+        } else {
+            return nil
+        }
+
+        let requested = profile.maxResolution > 0 ? profile.maxResolution : 1080
+        let outputWidth = Double(max(720, min(1920, requested)))
+        let aspect: Double
+        if let sourcePixelSize, sourcePixelSize.width > 0, sourcePixelSize.height > 0 {
+            aspect = Double(sourcePixelSize.width / sourcePixelSize.height)
+        } else {
+            aspect = 16.0 / 9.0
+        }
+        let outputHeight = outputWidth / max(aspect, 0.1)
+        let frames = duration * 20
+        let bytesPerFrame = outputWidth * outputHeight * 0.40
+        let estimated = Int64(max(1_048_576, bytesPerFrame * frames))
+        let percent = Int((1.0 - Double(estimated) / Double(currentBytes)) * 100)
+
+        return SizeEstimate(
+            currentBytes: currentBytes,
+            estimatedBytes: estimated,
+            savingsPercent: percent
         )
     }
 

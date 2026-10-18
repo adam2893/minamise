@@ -1,4 +1,5 @@
 import XCTest
+import CoreGraphics
 @testable import Minamise
 
 final class SizeEstimateTests: XCTestCase {
@@ -34,6 +35,47 @@ final class SizeEstimateTests: XCTestCase {
             durationSeconds: 10
         )
         XCTAssertEqual(estimate?.savingsPercent, 2)
+    }
+
+    func testGIFEstimateAccountsForExpansion() {
+        let profile = EncodingProfile.preset(for: .convertToGIF)
+        let estimate = MediaImporter.estimateSize(
+            currentBytes: 4_300_000,
+            currentURL: nil,
+            profile: profile,
+            durationSeconds: 20,
+            sourcePixelSize: CGSize(width: 1080, height: 1920)
+        )
+        XCTAssertNotNil(estimate)
+        XCTAssertGreaterThan(estimate!.estimatedBytes, 100_000_000)
+        XCTAssertLessThan(estimate!.savingsPercent, -100)
+        XCTAssertEqual(estimate!.savingsDisplay, "Several times larger than the source")
+    }
+
+    func testGIFEstimateWithoutDurationIsNil() {
+        let estimate = MediaImporter.estimateSize(
+            currentBytes: 4_300_000,
+            currentURL: nil,
+            profile: EncodingProfile.preset(for: .convertToGIF),
+            durationSeconds: nil,
+            sourcePixelSize: nil
+        )
+        XCTAssertNil(estimate)
+    }
+
+    func testGIFEstimateUsesTrimWindow() {
+        var profile = EncodingProfile.preset(for: .convertToGIF)
+        profile.trimStart = 2
+        profile.trimEnd = 4
+        let estimate = MediaImporter.estimateSize(
+            currentBytes: 4_300_000,
+            currentURL: nil,
+            profile: profile,
+            durationSeconds: 100,
+            sourcePixelSize: CGSize(width: 1920, height: 1080)
+        )
+        XCTAssertNotNil(estimate)
+        XCTAssertLessThan(estimate!.estimatedBytes, 100_000_000)
     }
 
     func testHigherQualityIncreasesEstimate() {

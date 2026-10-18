@@ -100,6 +100,9 @@ struct ContentView: View {
                     viewModel.importPhotos(items)
                 }
                 .onChange(of: viewModel.qualityFraction) { _, _ in viewModel.recalculateEstimate() }
+                .onChange(of: viewModel.trimStart) { _, _ in viewModel.recalculateEstimate() }
+                .onChange(of: viewModel.trimEnd) { _, _ in viewModel.recalculateEstimate() }
+                .onChange(of: viewModel.destination) { _, _ in viewModel.recalculateEstimate() }
                 .onChange(of: viewModel.pendingExportURL) { _, url in
                     if url != nil { isFileExporterPresented = true }
                 }
@@ -435,7 +438,7 @@ struct ContentView: View {
     private var savingsSection: some View {
         Group {
             if let estimate = viewModel.sizeEstimate {
-                Section("Estimated Saving") {
+                Section {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Label("Original", systemImage: "doc")
@@ -451,14 +454,25 @@ struct ContentView: View {
                         }
                         Divider()
                         HStack {
-                            Label("You save", systemImage: "arrow.down.circle")
+                            Label(
+                                estimate.savingsPercent >= 0
+                                    ? String(localized: "You save")
+                                    : String(localized: "Change"),
+                                systemImage: estimate.savingsPercent >= 0
+                                    ? "arrow.down.circle"
+                                    : "arrow.up.circle"
+                            )
                             Spacer()
                             Text(estimate.savingsDisplay)
-                                .foregroundStyle(.green)
+                                .foregroundStyle(estimate.savingsPercent >= 0 ? Color.green : Color.orange)
                                 .fontWeight(.semibold)
                         }
                     }
                     .font(.subheadline)
+                } header: {
+                    Text(estimate.savingsPercent >= 0
+                        ? String(localized: "Estimated Saving")
+                        : String(localized: "Estimated Size"))
                 }
             }
         }
