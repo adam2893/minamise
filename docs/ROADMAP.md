@@ -9,7 +9,7 @@ and record thermal state — simulator numbers are not useful.
 
 ---
 
-## Now — 1.1 Library Cleaner
+## Now — 1.1 Library Cleaner (shipped to TestFlight)
 
 - [x] Photos auth (full / limited) and system picker fallback
 - [x] Fast resource scan with size estimates (see PhotoLibraryProbe spike)
@@ -24,7 +24,7 @@ and record thermal state — simulator numbers are not useful.
 - [x] Opt-in delete originals with confirmation dialog
 - [x] Localized in all 8 app locales; singular/plural item count
 - [ ] Device QA: video save, delete originals, limited-library picker
-- [ ] Ship 1.1.0 to TestFlight
+- [x] Ship 1.1.0 to TestFlight
 - [ ] Review-safe resource size: adopt `PHAssetResource.dataSize` when the iOS 27 SDK is available; current fast scan keeps the existing KVC probe (already present in 1.0)
 
 ## Next — small, high leverage

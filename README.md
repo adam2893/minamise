@@ -13,7 +13,7 @@ Shrink and convert video, photos, and audio — privately. Optional tips support
 | | |
 |--|--|
 | **App Review** | **1.0.0 submitted** |
-| **TestFlight** | **1.0.3 (build 15)** — UI polish, localization, iOS 18 minimum |
+| **TestFlight** | **1.1.0 (build 16)** — Library Cleaner, localized, iOS 18 |
 | **Next feature** | **1.1 Library Cleaner** (Photos scan → review → compress) |
 
 Full detail: **[STATUS.md](STATUS.md)** · Engineering: **[PROGRESS.md](PROGRESS.md)**

@@ -1,6 +1,6 @@
 # Minamise 1.1 — Library Cleaner (Product + Engineering Spec)
 
-**Status:** Spec ready · **implementation started** (candidate model, settings, heuristics, and PhotoKit scan landed)  
+**Status:** Implemented and shipped to TestFlight **1.1.0 (16)**; device QA for video save, delete, and limited-library picker pending.  
 **App version target:** 1.1.0  
 **Platform:** iOS 18+ (current deployment target)  
 **Date:** 2026-07-31  

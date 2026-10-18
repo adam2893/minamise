@@ -14,8 +14,9 @@
 | **1.0.0** | **Submitted** to App Review (first public release) |
 | **1.0.1** | Shipped to TestFlight earlier (RAW profile detection) |
 | **1.0.2** | Earlier TestFlight build 12 (metadata preserve fix) |
-| **1.0.3** | **On TestFlight** — build **15** (UI polish, localization, iOS 18 minimum) |
-| Local marketing version in `project.yml` | `1.0.3` |
+| **1.0.3** | Earlier TestFlight build 15 (UI polish, localization, iOS 18 minimum) |
+| **1.1.0** | **On TestFlight** — build **16** (Library Cleaner; localized) |
+| Local marketing version in `project.yml` | `1.1.0` |
 | Unit tests | **73** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
@@ -52,8 +53,9 @@
 | 1.0.0 | (submission binary) | App Review | First store submission |
 | 1.0.1 | TF | TestFlight | RAW as image + convert profiles |
 | 1.0.2 | 12 | Earlier TestFlight | Preserve EXIF/GPS when strip off; video metadata copy |
-| 1.0.3 | **15** | TestFlight | Options screen, sticky action bar, thumbnails, 8-language localization, iOS 18 minimum, GIF estimate fix |
-| 1.1.0 | TBD | Planned | Library Cleaner (Photos scan) |
+| 1.0.3 | 15 | Earlier TestFlight | Options screen, sticky action bar, thumbnails, 8-language localization, iOS 18 minimum, GIF estimate fix |
+| 1.1.0 | **16** | TestFlight | Library Cleaner: scan, select, encode, save new assets, opt-in delete; localized |
+| 1.1.0 | **16** | TestFlight | Library Cleaner (Photos scan) |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
