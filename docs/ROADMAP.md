@@ -31,7 +31,12 @@ and record thermal state — simulator numbers are not useful.
 ## Performance backlog
 
 ### AV1 (software)
-- [ ] Evaluate **SVT-AV1** — requires rebuilding Vendor xcframeworks (BSD license; still LGPL-safe)
+- [ ] **SVT-AV1 — requested (priority)**
+  - [ ] Rebuild Vendor xcframeworks with \`--enable-libsvtav1\` (keep libaom as fallback)
+  - [ ] Verify \`ff_libsvtav1_encoder\` and update the Vendor codec table
+  - [ ] Route the AV1 profile to \`libsvtav1\` (\`-preset\` / \`-crf\`); keep libaom as fallback
+  - [ ] Benchmark 1080p30 on device: speed, quality, thermal
+  - [ ] Recheck the LGPL notice (SVT-AV1 itself is BSD-3)
 - [ ] Tune libaom: `-cpu-used`, `-tiles`, `-threads`, `-lag-in-frames`; expose a "Faster" option
 - [ ] Keep two-pass only for Target Size; one-pass CRF for normal use (already)
 - [ ] Hardware AV1 decode (`-hwaccel videotoolbox`) spike — decode only; iPhones have no AV1 encode
