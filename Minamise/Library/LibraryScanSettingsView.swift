@@ -1,0 +1,45 @@
+import SwiftUI
+
+struct LibraryScanSettingsView: View {
+    @Bindable var viewModel: LibraryCleanerViewModel
+
+    var body: some View {
+        Form {
+            Section("Media") {
+                Toggle("Videos", isOn: $viewModel.settings.includeVideos)
+                Toggle("Photos", isOn: $viewModel.settings.includePhotos)
+            }
+
+            Section("Minimum Size") {
+                Stepper(
+                    "Videos: \(viewModel.settings.minVideoSizeMB) MB",
+                    value: $viewModel.settings.minVideoSizeMB,
+                    in: 5...1000,
+                    step: 5
+                )
+                Stepper(
+                    "Photos: \(viewModel.settings.minPhotoSizeMB) MB",
+                    value: $viewModel.settings.minPhotoSizeMB,
+                    in: 1...100,
+                    step: 1
+                )
+            }
+
+            Section("Include") {
+                Toggle("Screenshots", isOn: $viewModel.settings.includeScreenshots)
+                Toggle("RAW", isOn: $viewModel.settings.includeRAW)
+                Toggle("Live Photos", isOn: $viewModel.settings.includeLivePhotos)
+            }
+
+            Section("Sort") {
+                Picker("Order", selection: $viewModel.settings.sortOrder) {
+                    Text("Largest first").tag(LibrarySortOrder.largest)
+                    Text("Oldest first").tag(LibrarySortOrder.oldest)
+                    Text("Newest first").tag(LibrarySortOrder.newest)
+                }
+            }
+        }
+        .navigationTitle("Scan Settings")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

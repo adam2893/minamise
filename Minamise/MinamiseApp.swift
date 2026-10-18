@@ -50,7 +50,7 @@ struct MinamiseApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
                 .environment(viewModel)
                 .sheet(isPresented: $isShowingOnboarding) {
                     OnboardingView()

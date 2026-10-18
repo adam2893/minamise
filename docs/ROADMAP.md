@@ -18,7 +18,9 @@ and record thermal state — simulator numbers are not useful.
 - [ ] Optional delete originals — default off, explicit confirmation
 - [ ] Foreground queue + cancel; no silent full-library rewrite
 - [x] Scanner heuristics, candidate model, auth + scan view model
-- [ ] Library tab UI, limited-library picker, staging, save-new-assets
+- [x] Library tab UI shell (auth, scan, filters, candidate list, selection) — DEBUG-only entry for now
+- [ ] Limited-library picker (Select More Photos…)
+- [ ] Staging + save-new-assets, then optional replace/delete flow
 
 ## Next — small, high leverage
 
