@@ -7,12 +7,12 @@
 | Field | Value |
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
-| Tests | **100** unit tests (`MinamiseTests`) |
-| Marketing version | **1.9.0** (`project.yml`) |
-| Latest TestFlight | **1.9.0 (25)** |
+| Tests | **103** unit tests (`MinamiseTests`) |
+| Marketing version | **1.10.0** (`project.yml`) |
+| Latest TestFlight | **1.10.0 (26)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **Queue row polish** (swipe-to-delete, per-row details) |
+| Next major feature | **Before/After draggable comparison** |
 
 ---
 
@@ -37,6 +37,7 @@
 | **ETA + notice (1.7)** | Wall-clock ETA + encoder speed in the action bar; local completion banner when the app is in the background. |
 | **HDR warnings (1.8)** | Library checks selected videos before encoding; Shortcut asks for confirmation; both explain SDR flattening. |
 | **Savings (1.9)** | GroupBox dashboard with a linear Gauge (saved ÷ processed input) and LabeledContent rows. |
+| **Queue rows (1.10)** | Swipe-to-delete, result-byte delta beside the source size, per-row progress and status glyphs. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -81,6 +82,7 @@
 | **1.7.0** | ETA + speed during encodes; local completion notification for background finishes |
 | **1.8.0** | HDR warnings in Library Cleaner (pre-encode) and Shortcuts (confirmation dialog) |
 | **1.9.0** | Savings dashboard rebuilt as a GroupBox with Gauge + LabeledContent rows |
+| **1.10.0** | Queue rows: swipe-to-delete plus saved/lost size delta |
 
 ### Notable fixes (lifetime)
 

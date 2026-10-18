@@ -856,6 +856,7 @@ final class MinamiseViewModel {
             let inputBytes = jobs[index].sourceBytes ?? 0
             let outputBytes = (try? FileManager.default
                 .attributesOfItem(atPath: finalURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+            jobs[index].resultBytes = outputBytes
             resultBytes = outputBytes
             SavingsTracker.record(inputBytes: inputBytes, outputBytes: outputBytes)
             if let mediaType = jobs[index].mediaType {
@@ -985,7 +986,8 @@ final class MinamiseViewModel {
                     displayName: "\(kind.displayName) → \(outURL.lastPathComponent)",
                     status: .succeeded,
                     progressFraction: 1,
-                    resultURL: outURL
+                    resultURL: outURL,
+                    resultBytes: outputBytes
                 )
                 multiOutputResults.append(resultJob)
             } else if phase == .failed || phase == .running {

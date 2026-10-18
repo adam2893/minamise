@@ -312,6 +312,12 @@ struct ContentView: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
+                            if let delta = job.sizeDeltaDisplay {
+                                Text(delta)
+                                    .font(.caption)
+                                    .monospacedDigit()
+                                    .foregroundStyle(job.isSmaller ? Color.green : Color.orange)
+                            }
                         }
                         if job.status == .running {
                             ProgressView(value: job.progressFraction)
@@ -325,16 +331,15 @@ struct ContentView: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    if !viewModel.isEncoding {
-                        Button(role: .destructive) {
-                            viewModel.removeJob(id: job.id)
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Remove \(job.displayName)")
+                }
+                .contentShape(Rectangle())
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    Button(role: .destructive) {
+                        viewModel.removeJob(id: job.id)
+                    } label: {
+                        Label("Remove", systemImage: "trash")
                     }
+                    .disabled(viewModel.isEncoding)
                 }
             }
         }

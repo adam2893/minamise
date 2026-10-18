@@ -49,7 +49,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Progressive disclosure**: move Destination, Target Size, Multi-Output, Presets, Advanced into an Options screen
 - [x] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows — shipped in 1.9.0 (25)
 - [x] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
-- [ ] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta
+- [x] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta — shipped in 1.10.0 (26)
 - [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
 - [ ] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels
 - [ ] **Subtle motion** for queue/progress updates, respecting Reduce Motion
@@ -87,7 +87,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [x] `ci.yml`: run the 100 unit tests on push/PR
+- [x] `ci.yml`: run the 103 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
