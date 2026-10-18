@@ -16,9 +16,10 @@
 | **1.0.2** | Earlier TestFlight build 12 (metadata preserve fix) |
 | **1.0.3** | Earlier TestFlight build 15 (UI polish, localization, iOS 18 minimum) |
 | **1.1.0** | Earlier TestFlight build 16 (Library Cleaner; localized) |
-| **1.2.0** | **On TestFlight** — build **17** (Shortcuts / App Intents) |
-| Local marketing version in `project.yml` | `1.2.0` |
-| Unit tests | **80** passing (`MinamiseTests`) |
+| **1.2.0** | Earlier TestFlight build 17 (Shortcuts / App Intents) |
+| **1.3.0** | **On TestFlight** — build **18** (multi-item share) |
+| Local marketing version in `project.yml` | `1.3.0` |
+| Unit tests | **83** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
 
@@ -56,7 +57,8 @@
 | 1.0.2 | 12 | Earlier TestFlight | Preserve EXIF/GPS when strip off; video metadata copy |
 | 1.0.3 | 15 | Earlier TestFlight | Options screen, sticky action bar, thumbnails, 8-language localization, iOS 18 minimum, GIF estimate fix |
 | 1.1.0 | 16 | Earlier TestFlight | Library Cleaner: scan, select, encode, save new assets, opt-in delete; localized |
-| 1.2.0 | **17** | TestFlight | Shortcuts / App Intents “Minamise File” action |
+| 1.2.0 | 17 | Earlier TestFlight | Shortcuts / App Intents “Minamise File” action |
+| 1.3.0 | **18** | TestFlight | Share extension imports up to 10 items; queued/merged |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
@@ -67,8 +69,8 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 ### Near term (after 1.0.0 decision)
 
 1. Monitor App Review for 1.0.0.  
-2. On **Ready for Sale**: release the 1.0 line, then submit **1.2.0** (or next version) with What’s New.  
-3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.2.0** (product call).
+2. On **Ready for Sale**: release the 1.0 line, then submit **1.3.0** (or next version) with What’s New.  
+3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.3.0** (product call).
 
 ### 1.1 — Library Cleaner (headline)
 
