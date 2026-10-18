@@ -19,9 +19,10 @@
 | **1.2.0** | Earlier TestFlight build 17 (Shortcuts / App Intents) |
 | **1.3.0** | Earlier TestFlight build 18 (multi-item share) |
 | **1.4.0** | Earlier TestFlight build 19 (save destination) |
-| **1.5.0** | **On TestFlight** — build **20** (HDR warning) |
-| Local marketing version in `project.yml` | `1.5.0` |
-| Unit tests | **91** passing (`MinamiseTests`) |
+| **1.5.0** | Earlier TestFlight build 20 (HDR warning) |
+| **1.6.0** | **On TestFlight** — build **21** (in-app language picker) |
+| Local marketing version in `project.yml` | `1.6.0` |
+| Unit tests | **95** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | CI unit tests | GitHub Actions `ci.yml` on push/PR (latest stable Xcode) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
@@ -63,7 +64,8 @@
 | 1.2.0 | 17 | Earlier TestFlight | Shortcuts / App Intents “Minamise File” action |
 | 1.3.0 | 18 | Earlier TestFlight | Share extension imports up to 10 items; queued/merged |
 | 1.4.0 | 19 | Earlier TestFlight | Save destination: Match Source / Photos / Files |
-| 1.5.0 | **20** | TestFlight | HDR10 / HLG / Dolby Vision detection + flattening warning |
+| 1.5.0 | 20 | Earlier TestFlight | HDR10 / HLG / Dolby Vision detection + flattening warning |
+| 1.6.0 | **21** | TestFlight | In-app language picker (system per-app language stays in sync) |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
@@ -74,11 +76,12 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 ### Near term (after 1.0.0 decision)
 
 1. Monitor App Review for 1.0.0.  
-2. On **Ready for Sale**: release the 1.0 line, then submit **1.5.0** (or next version) with What’s New.  
-3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.5.0** (product call).
+2. On **Ready for Sale**: release the 1.0 line, then submit **1.6.0** (or next version) with What’s New.  
+3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.6.0** (product call).
 
 ### 1.1 — Library Cleaner (headline)
 
+**Shipped:** 1.1.0 (build 16), localized; device QA still open.  
 **Spec:** `docs/SPEC_1.1_LIBRARY_CLEANER.md`  
 **Spike:** `docs/SPIKE_PHOTOS_LIBRARY.md` + `Minamise/Library/PhotoLibraryProbe.swift`
 

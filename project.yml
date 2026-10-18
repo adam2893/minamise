@@ -15,11 +15,11 @@ settings:
     # MARKETING_VERSION → CFBundleShortVersionString (user-facing, e.g. 1.0.0)
     # CURRENT_PROJECT_VERSION → CFBundleVersion (build number, integer)
     VERSIONING_SYSTEM: "apple-generic"
-    MARKETING_VERSION: "1.5.0"
-    # CI bumps build from latest TestFlight (1.0.2 uploaded as build 12).
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "1.6.0"
+    # CI bumps build from latest TestFlight (1.5.0 uploaded as build 20).
+    CURRENT_PROJECT_VERSION: "21"
     # Keep dylib versioning aligned if any static libs are versioned later
-    DYLIB_CURRENT_VERSION: "12"
+    DYLIB_CURRENT_VERSION: "21"
   configs:
     Debug:
       ENABLE_TESTABILITY: YES

@@ -3,6 +3,8 @@ import SwiftUI
 struct AboutView: View {
     @State private var copiedDiagnostics = false
     @State private var diagnosticsItem: IdentifiableURL?
+    @State private var language = AppLanguage.stored()
+    @State private var languageChanged = false
 
     var body: some View {
         Form {
@@ -14,6 +16,23 @@ struct AboutView: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Minamise")
+            }
+
+            Section {
+                Picker("Language", selection: $language) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.endonym).tag(option)
+                    }
+                }
+                if languageChanged {
+                    Label("Reopen Minamise to apply.", systemImage: "arrow.clockwise")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            } header: {
+                Text("Language")
+            } footer: {
+                Text("System follows your device language. A change applies after you reopen the app.")
             }
 
             Section {
@@ -97,6 +116,11 @@ struct AboutView: View {
             }
         }
         .navigationTitle("About")
+        .onChange(of: language) { oldValue, newValue in
+            guard oldValue != newValue else { return }
+            newValue.apply()
+            languageChanged = true
+        }
         .sheet(item: $diagnosticsItem) { item in
             ActivityView(items: [item.url])
         }

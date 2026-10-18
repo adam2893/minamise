@@ -332,3 +332,7 @@
 "Ask where to save each result. Files remembers your last folder." = "各結果の保存先を尋ねます。ファイルは前回のフォルダを記憶します。";
 "HDR source (%@). Re-encoding may flatten it to SDR. Use Strip Metadata Only to preserve HDR." = "HDR ソース（%@）。再エンコードすると SDR に変換される場合があります。HDR を保持するには「メタデータのみ削除」を使用してください。";
 "HDR source (%@). Strip Metadata Only preserves HDR." = "HDR ソース（%@）。「メタデータのみ削除」なら HDR を保持します。";
+"Language" = "言語";
+"System (device)" = "システム（デバイス）";
+"Reopen Minamise to apply." = "適用するには Minamise を再起動してください。";
+"System follows your device language. A change applies after you reopen the app." = "システムはデバイスの言語に従います。アプリを再起動すると変更が適用されます。";

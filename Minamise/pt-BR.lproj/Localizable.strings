@@ -332,3 +332,7 @@
 "Ask where to save each result. Files remembers your last folder." = "Pergunta onde salvar cada resultado. Arquivos lembra da última pasta.";
 "HDR source (%@). Re-encoding may flatten it to SDR. Use Strip Metadata Only to preserve HDR." = "Origem HDR (%@). Recodificar pode nivelar para SDR. Use Apenas Remover Metadados para preservar HDR.";
 "HDR source (%@). Strip Metadata Only preserves HDR." = "Origem HDR (%@). Apenas Remover Metadados preserva o HDR.";
+"Language" = "Idioma";
+"System (device)" = "Sistema (dispositivo)";
+"Reopen Minamise to apply." = "Reabra o Minamise para aplicar.";
+"System follows your device language. A change applies after you reopen the app." = "Sistema segue o idioma do dispositivo. A alteração vale depois de reabrir o app.";

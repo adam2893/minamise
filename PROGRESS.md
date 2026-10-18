@@ -7,12 +7,12 @@
 | Field | Value |
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
-| Tests | **91** unit tests (`MinamiseTests`) |
-| Marketing version | **1.5.0** (`project.yml`) |
-| Latest TestFlight | **1.5.0 (20)** |
+| Tests | **95** unit tests (`MinamiseTests`) |
+| Marketing version | **1.6.0** (`project.yml`) |
+| Latest TestFlight | **1.6.0 (21)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **1.1 Library Cleaner** |
+| Next major feature | **ETA + completion notification** (long encodes) |
 
 ---
 
@@ -33,6 +33,7 @@
 | **Share import (1.3)** | App Group manifest array, legacy fallback, batch merge, queue append. |
 | **Saving (1.4)** | Persisted save destination; Photos auto-save or Files exporter; system remembers last folder. |
 | **HDR (1.5)** | Format-description detection; profile warning; strip-only path preserves HDR. |
+| **Language (1.6)** | About → Language writes `AppleLanguages`; applies on next launch; Settings stays in sync. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -73,6 +74,7 @@
 | **1.3.0** | Share extension accepts up to 10 items; pending batches merge and append to the queue |
 | **1.4.0** | Save destination setting (Match Source / Photos / Files); auto-save to Photos |
 | **1.5.0** | HDR10 / HLG / Dolby Vision detection and SDR-flattening warning; strip-only preserves HDR |
+| **1.6.0** | In-app language picker for all nine localizations; system per-app language remains authoritative |
 
 ### Notable fixes (lifetime)
 
@@ -101,26 +103,25 @@
 | Product/eng spec | `docs/SPEC_1.1_LIBRARY_CLEANER.md` — draft ready to build |
 | API spike notes | `docs/SPIKE_PHOTOS_LIBRARY.md` |
 | Probe code | `Minamise/Library/PhotoLibraryProbe.swift` |
-| UI / scanner | **Not started** |
+| UI / scanner | Shipped in 1.1.0 (build 16) |
 | Device spike checklist | Open (physical device) |
 
 ---
 
 ## Open engineering backlog
 
-**P0 (post-review)**  
-- Submit 1.0.2 after 1.0.0 is live (or swap binary if still waiting and desired)
+**P0 — device QA**  
+- Library Cleaner: video save, delete originals, limited-library picker  
+- Shortcuts action, multi-item share, Photos auto-save prompt, HDR warning on a real HDR file
 
-**P1 — 1.1 MVP**  
-- Photos auth + limited picker  
-- Scanner + candidate list  
-- Wire to existing batch encode + save new assets  
-- Optional delete (default off)
+**P1 — next features**  
+- ETA + completion local notification for long encodes  
+- HDR warning in Library Cleaner + Shortcuts
 
 **P2**  
-- IAP icon / copy polish  
-- Review phone in metadata  
-- BGProcessing, Live Activity, Files scanner  
+- de/it/tr/ru locales; per-locale snapshot tests  
+- Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion)  
+- SVT-AV1 encoder (vendor rebuild); iOS 26 visual QA  
 
 ---
 
