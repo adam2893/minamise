@@ -32,7 +32,7 @@ and record thermal state — simulator numbers are not useful.
 - [x] **Shortcuts / App Intents**: "Minamise File" action with preset, trim, strip metadata; returns a file for Shortcuts to save — shipped in 1.2.0 (17)
 - [ ] **ETA + completion notification** for long encodes (local notification only)
 - [x] **Share extension**: accepts up to 10 items; pending batches merge and append to the queue — shipped in 1.3.0 (18)
-- [ ] **Default save destination**: optional auto-save to Photos; remember last Files folder
+- [x] **Default save destination**: Match Source / Photos / Files; auto-save to Photos; Files uses the system’s remembered folder — shipped in 1.4.0 (19)
 - [ ] **HDR policy**: detect HDR10 / Dolby Vision, preserve color metadata or warn before flattening
 - [ ] **Vietnamese + de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
 - [ ] Per-locale screenshot snapshots so truncation is caught before shipping
@@ -86,7 +86,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [x] `ci.yml`: run the 83 unit tests on push/PR
+- [x] `ci.yml`: run the 85 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
