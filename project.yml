@@ -17,9 +17,9 @@ settings:
     VERSIONING_SYSTEM: "apple-generic"
     MARKETING_VERSION: "1.8.0"
     # Keep equal to the last uploaded build. CI uploads max(this + 1, latest TestFlight + 1).
-    CURRENT_PROJECT_VERSION: "23"
+    CURRENT_PROJECT_VERSION: "24"
     # Keep dylib versioning aligned if any static libs are versioned later
-    DYLIB_CURRENT_VERSION: "23"
+    DYLIB_CURRENT_VERSION: "24"
   configs:
     Debug:
       ENABLE_TESTABILITY: YES
