@@ -343,3 +343,4 @@
 "Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR." = "Le nettoyeur de bibliothèque réencode en SDR : le HDR sera perdu. Utilisez Supprimer uniquement les métadonnées dans l’app principale pour conserver le HDR.";
 "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "Source HDR (%@). Le réencodage l’abaisse en SDR. Choisissez Supprimer uniquement les métadonnées pour préserver le HDR.";
 "Space saved" = "Espace économisé";
+"Drag to compare" = "Faites glisser pour comparer";

@@ -8,11 +8,11 @@
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **103** unit tests (`MinamiseTests`) |
-| Marketing version | **1.10.0** (`project.yml`) |
-| Latest TestFlight | **1.10.0 (26)** |
+| Marketing version | **1.11.0** (`project.yml`) |
+| Latest TestFlight | **1.11.0 (27)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **Before/After draggable comparison** |
+| Next major feature | **Empty states polish** |
 
 ---
 
@@ -38,6 +38,7 @@
 | **HDR warnings (1.8)** | Library checks selected videos before encoding; Shortcut asks for confirmation; both explain SDR flattening. |
 | **Savings (1.9)** | GroupBox dashboard with a linear Gauge (saved ÷ processed input) and LabeledContent rows. |
 | **Queue rows (1.10)** | Swipe-to-delete, result-byte delta beside the source size, per-row progress and status glyphs. |
+| **Before/After (1.11)** | Material knob with arrows + first-run drag hint; material labels kept. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -83,6 +84,7 @@
 | **1.8.0** | HDR warnings in Library Cleaner (pre-encode) and Shortcuts (confirmation dialog) |
 | **1.9.0** | Savings dashboard rebuilt as a GroupBox with Gauge + LabeledContent rows |
 | **1.10.0** | Queue rows: swipe-to-delete plus saved/lost size delta |
+| **1.11.0** | Before/After draggable knob and one-time compare hint |
 
 ### Notable fixes (lifetime)
 

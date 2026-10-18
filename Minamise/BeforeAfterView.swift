@@ -11,6 +11,8 @@ struct BeforeAfterView: View {
     @State private var sliderPosition: CGFloat = 0.5
     @State private var originalImage: UIImage?
     @State private var minamisedImage: UIImage?
+    @State private var showHint = false
+    @AppStorage("hasSeenBeforeAfterHint") private var hasSeenHint = false
 
     var body: some View {
         GeometryReader { geo in
@@ -31,16 +33,16 @@ struct BeforeAfterView: View {
                         )
                 }
 
-                // Divider handle
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(.white.opacity(0.8))
-                        .frame(width: 2)
-                        .frame(maxHeight: .infinity)
-                        .shadow(radius: 2)
-                }
-                .frame(width: 2)
-                .position(x: geo.size.width * sliderPosition, y: geo.size.height / 2)
+                // Divider + draggable knob
+                Rectangle()
+                    .fill(.white.opacity(0.85))
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+                    .shadow(radius: 2)
+                    .position(x: geo.size.width * sliderPosition, y: geo.size.height / 2)
+
+                knobView
+                    .position(x: geo.size.width * sliderPosition, y: geo.size.height / 2)
 
                 // Labels
                 HStack {
@@ -59,6 +61,19 @@ struct BeforeAfterView: View {
                 .padding(.bottom, 8)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .padding(.horizontal)
+
+                if showHint {
+                    Label("Drag to compare", systemImage: "hand.draw")
+                        .font(.caption)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5))
+                        .padding(.bottom, 52)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
             }
             .contentShape(Rectangle())
             .gesture(
@@ -66,6 +81,7 @@ struct BeforeAfterView: View {
                     .onChanged { value in
                         let frac = value.location.x / max(geo.size.width, 1)
                         sliderPosition = max(0.05, min(0.95, frac))
+                        dismissHint()
                     }
             )
             .accessibilityElement(children: .ignore)
@@ -82,7 +98,35 @@ struct BeforeAfterView: View {
                 }
             }
         }
-        .task { await loadImages() }
+        .task {
+            await loadImages()
+            guard !hasSeenHint else { return }
+            withAnimation(.easeIn(duration: 0.2)) { showHint = true }
+            try? await Task.sleep(for: .seconds(5))
+            dismissHint()
+        }
+    }
+
+    private var knobView: some View {
+        ZStack {
+            Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: 38, height: 38)
+            Circle()
+                .strokeBorder(.white.opacity(0.7), lineWidth: 1)
+                .frame(width: 38, height: 38)
+            Image(systemName: "arrow.left.and.right")
+                .font(.caption.weight(.bold))
+        }
+        .shadow(radius: 3)
+        .accessibilityHidden(true)
+    }
+
+    private func dismissHint() {
+        if showHint {
+            withAnimation(.easeOut(duration: 0.2)) { showHint = false }
+        }
+        hasSeenHint = true
     }
 
     private func imageView(_ image: UIImage, in geo: GeometryProxy) -> some View {

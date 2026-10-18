@@ -51,7 +51,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
 - [x] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta — shipped in 1.10.0 (26)
 - [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
-- [ ] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels
+- [x] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels — shipped in 1.11.0 (27)
 - [ ] **Subtle motion** for queue/progress updates, respecting Reduce Motion
 - [ ] **Empty states** with `ContentUnavailableView` where a section has nothing to show
 - [ ] **iPad check**: constrain the Form width or reconsider layout if it feels stretched
