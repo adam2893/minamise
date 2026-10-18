@@ -16,7 +16,8 @@ Shrink and convert video, photos, and audio — privately. Optional tips support
 |--|--|
 | **App Review** | **1.0.0 submitted** |
 | **TestFlight** | **1.20.0 (build 36)** — Library Cleaner + Shortcuts with HDR warnings + multi-item share + save destination + language picker + ETA/completion notice + savings Gauge + de/it/tr, localized, iOS 18 |
-| **Next feature** | **Russian locale** |
+| **In repo** | **1.21.0** — Russian localization; upload blocked by GitHub Actions billing |
+| **Next feature** | **Restore GitHub Actions billing, then upload 1.21.0** |
 
 Full detail: **[STATUS.md](STATUS.md)** · Engineering: **[PROGRESS.md](PROGRESS.md)**
 

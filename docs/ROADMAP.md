@@ -38,7 +38,7 @@ and record thermal state — simulator numbers are not useful.
 - [x] **de** locale — shipped in 1.18.0 (34)
 - [x] **it** locale — shipped in 1.19.0 (35)
 - [x] **tr** locale — shipped in 1.20.0 (36)
-- [ ] **ru** locale (one `.lproj` per target; no code change) + native review
+- [x] **ru** locale — implemented in 1.21.0; TestFlight upload blocked by GitHub Actions billing
 - [x] Per-locale screenshot snapshots so truncation is caught before shipping — attached by `LocalizationSnapshotUITests` in 1.17.0 (33)
 - [x] **In-app language picker** (About → Language) writes `AppleLanguages`; system per-app language stays in sync — shipped in 1.6.0 (22)
 

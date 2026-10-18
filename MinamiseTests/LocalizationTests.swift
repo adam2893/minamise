@@ -5,7 +5,7 @@ import XCTest
 /// translations, and matching printf specifiers.
 final class LocalizationTests: XCTestCase {
 
-    private static let locales = ["de", "es-ES", "fr-FR", "id", "it", "ja", "ko", "pt-BR", "th", "tr", "zh-Hans"]
+    private static let locales = ["de", "es-ES", "fr-FR", "id", "it", "ja", "ko", "pt-BR", "ru", "th", "tr", "zh-Hans"]
 
     private func table(for locale: String) throws -> [String: String] {
         let path = try XCTUnwrap(

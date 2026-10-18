@@ -1,6 +1,6 @@
 import Foundation
 
-/// In-app language override for the nine shipped localizations.
+/// In-app language override for every shipped localization.
 ///
 /// The selection writes `AppleLanguages` in this app's preferences domain —
 /// the same key iOS uses for Settings → Apps → Minamise → Language — so the
@@ -19,6 +19,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     case korean = "ko"
     case portuguese = "pt-BR"
     case thai = "th"
+    case russian = "ru"
     case simplifiedChinese = "zh-Hans"
 
     static let storageKey = "appLanguage"
@@ -43,6 +44,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         case .korean: return "한국어"
         case .portuguese: return "Português (Brasil)"
         case .thai: return "ไทย"
+        case .russian: return "Русский"
         case .simplifiedChinese: return "简体中文"
         }
     }

@@ -8,11 +8,11 @@
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **107** unit tests (`MinamiseTests`) |
-| Marketing version | **1.20.0** (`project.yml`) |
-| Latest TestFlight | **1.20.0 (36)** |
+| Marketing version | **1.21.0** (`project.yml`) |
+| Latest TestFlight | **1.20.0 (36)** — 1.21.0 blocked by GitHub Actions billing |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **Russian locale** |
+| Next major feature | **Ship 1.21.0** after restoring GitHub Actions billing |
 
 ---
 
@@ -48,6 +48,7 @@
 | **German (1.18)** | `de.lproj` (348 keys), picker entry, parity tests and snapshot language list. |
 | **Italian (1.19)** | `it.lproj` (348 keys), picker entry, parity tests and snapshot language list. |
 | **Turkish (1.20)** | `tr.lproj` (348 keys), picker entry, parity tests and snapshot language list. |
+| **Russian (1.21)** | `ru.lproj` (348 keys), picker entry, parity tests and snapshot language list — committed, upload pending. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -103,6 +104,7 @@
 | **1.18.0** | German UI localization (10 shipped languages including English) |
 | **1.19.0** | Italian UI localization (11 shipped languages including English) |
 | **1.20.0** | Turkish UI localization (12 shipped languages including English) |
+| **1.21.0** | Russian UI localization (13 languages including English) — **not yet uploaded**; GitHub Actions billing blocked |
 
 ### Notable fixes (lifetime)
 

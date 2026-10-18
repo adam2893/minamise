@@ -34,8 +34,9 @@
 | **1.17.0** | Earlier TestFlight build 33 (localization coverage tests) |
 | **1.18.0** | Earlier TestFlight build 34 (German localization) |
 | **1.19.0** | Earlier TestFlight build 35 (Italian localization) |
-| **1.20.0** | **On TestFlight** — build **36** (Turkish localization) |
-| Local marketing version in `project.yml` | `1.20.0` |
+| **1.20.0** | Earlier TestFlight build 36 (Turkish localization) |
+| **1.21.0** | **Not uploaded** — Russian localization; **blocked by GitHub Actions billing** |
+| Local marketing version in `project.yml` | `1.21.0` |
 | Unit tests | **107** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | CI unit tests | GitHub Actions `ci.yml` on push/PR (latest stable Xcode) |
@@ -93,7 +94,8 @@
 | 1.17.0 | 33 | Earlier TestFlight | Localization key-format parity tests + per-locale UI snapshots |
 | 1.18.0 | 34 | Earlier TestFlight | German UI localization (10 languages incl. English) |
 | 1.19.0 | 35 | Earlier TestFlight | Italian UI localization (11 languages incl. English) |
-| 1.20.0 | **36** | TestFlight | Turkish UI localization (12 languages incl. English) |
+| 1.20.0 | 36 | Earlier TestFlight | Turkish UI localization (12 languages incl. English) |
+| 1.21.0 | — | Repo only | Russian UI localization (13 languages incl. English); upload blocked by GitHub billing |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
@@ -104,8 +106,8 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 ### Near term (after 1.0.0 decision)
 
 1. Monitor App Review for 1.0.0.  
-2. On **Ready for Sale**: release the 1.0 line, then submit **1.20.0** (or next version) with What’s New.  
-3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.20.0** (product call).
+2. On **Ready for Sale**: release the 1.0 line, then submit **1.21.0** (or next version) with What’s New — after restoring GitHub Actions billing and uploading it.  
+3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.21.0** (product call).
 
 ### 1.1 — Library Cleaner (headline)
 
