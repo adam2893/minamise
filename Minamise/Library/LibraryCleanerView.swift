@@ -247,6 +247,7 @@ struct LibraryCleanerView: View {
                 selectionSummary
             }
         }
+        .readableWidth()
     }
 
     private var summaryRow: some View {

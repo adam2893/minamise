@@ -54,7 +54,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels — shipped in 1.11.0 (27)
 - [x] **Subtle motion** for queue/progress updates, respecting Reduce Motion — shipped in 1.14.0 (30)
 - [x] **Empty states** with `ContentUnavailableView` where a section has nothing to show — shipped in 1.12.0 (28)
-- [ ] **iPad check**: constrain the Form width or reconsider layout if it feels stretched
+- [x] **iPad check**: constrain the Form width or reconsider layout if it feels stretched — readable 720 pt column in 1.15.0 (31)
 - [ ] Refresh App Store screenshots after the polish pass
 
 ## Performance backlog

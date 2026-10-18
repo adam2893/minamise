@@ -14,6 +14,7 @@ struct OptionsView: View {
             savingSection
             advancedSection
         }
+        .readableWidth()
         .navigationTitle("Options")
         .navigationBarTitleDisplayMode(.inline)
     }

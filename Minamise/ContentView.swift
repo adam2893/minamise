@@ -50,6 +50,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             form
+                .readableWidth()
                 .navigationTitle("Minamise")
                 .toolbar { toolbarContent }
                 .preferredColorScheme(appearanceMode.colorScheme)

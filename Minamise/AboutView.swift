@@ -127,6 +127,7 @@ struct AboutView: View {
                 Text("Third-Party")
             }
         }
+        .readableWidth()
         .navigationTitle("About")
         .onChange(of: language) { oldValue, newValue in
             guard oldValue != newValue else { return }

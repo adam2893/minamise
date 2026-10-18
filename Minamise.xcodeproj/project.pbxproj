@@ -76,6 +76,7 @@
 		7FA1A72221105B65F7BA2865 /* SavingsTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89A07BB5FC3C1ADC45F43E27 /* SavingsTrackerTests.swift */; };
 		817A96B9E8DC6608ED91164C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A8B86DBFF3991A7C75836AE3 /* Localizable.strings */; };
 		82849A008BEA7A572685EDB0 /* libavdevice.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1BFBBA3AF20C2A76BE100908 /* libavdevice.xcframework */; };
+		82EECDA6F9207FB0FB151387 /* Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897BAB4790E5243837A15CC8 /* Layout.swift */; };
 		83347ED719BFB795810D2A94 /* libavfilter.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B3D0E88FDBBB23563F525267 /* libavfilter.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		84125240732CCD382780C623 /* EncodeLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E224ED1E9A8D63E44E3A48CE /* EncodeLifecycle.swift */; };
 		8473F88CF1A07880DDC0742B /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281591B56779CA4CB9F183C8 /* Haptics.swift */; };
@@ -250,6 +251,7 @@
 		85D690F6EA7A5DFA2F2AD537 /* SaveDestinationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveDestinationTests.swift; sourceTree = "<group>"; };
 		87517762AC25458B07E52B74 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyView.swift; sourceTree = "<group>"; };
 		8793538C928E5049C62822DD /* SizeEstimateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizeEstimateTests.swift; sourceTree = "<group>"; };
+		897BAB4790E5243837A15CC8 /* Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Layout.swift; sourceTree = "<group>"; };
 		89A07BB5FC3C1ADC45F43E27 /* SavingsTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsTrackerTests.swift; sourceTree = "<group>"; };
 		8AA9C68CC9116ED0428FB7A3 /* EncodingProfileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncodingProfileTests.swift; sourceTree = "<group>"; };
 		8B5D90D706EEC6B5DAC5DA9E /* MetricKitSubscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricKitSubscriber.swift; sourceTree = "<group>"; };
@@ -348,6 +350,7 @@
 				808CB9BE47098D39F126BE2C /* HDRDetector.swift */,
 				5B988BB130CB30FD0BCF1125 /* ImageIOTranscoder.swift */,
 				C919B2886DD2BE3B773B23F7 /* Info.plist */,
+				897BAB4790E5243837A15CC8 /* Layout.swift */,
 				1361B6290353E19E4BC03C7C /* Localizable.strings */,
 				A8B86DBFF3991A7C75836AE3 /* Localizable.strings */,
 				2687A8D81B958BDCED9D6699 /* Localizable.strings */,
@@ -740,6 +743,7 @@
 				8473F88CF1A07880DDC0742B /* Haptics.swift in Sources */,
 				25D855058561D87C7C1BCF13 /* HardwareEncoder.swift in Sources */,
 				DDC529241CE35FBA5825088F /* ImageIOTranscoder.swift in Sources */,
+				82EECDA6F9207FB0FB151387 /* Layout.swift in Sources */,
 				D6B4F5D7DA92C8FC93EB6A60 /* LibraryCandidate.swift in Sources */,
 				DFAC01FB92197B1475696D76 /* LibraryCandidateRow.swift in Sources */,
 				97E686E0064B2BC9DEEF9EDE /* LibraryCleanerView.swift in Sources */,
