@@ -11,6 +11,7 @@ struct OptionsView: View {
             if showsMultiOutput { multiOutputToggleSection }
             if !viewModel.multiOutputKinds.isEmpty { multiOutputSection }
             batchPresetsSection
+            savingSection
             advancedSection
         }
         .navigationTitle("Options")
@@ -227,6 +228,27 @@ struct OptionsView: View {
 
     private func formatTime(_ seconds: Double) -> String {
         Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+    }
+
+    // MARK: Saving section
+
+    private var savingSection: some View {
+        @Bindable var viewModel = viewModel
+        return Section {
+            Picker("Save results to", selection: $viewModel.saveDestination) {
+                ForEach(SaveDestination.allCases) { destination in
+                    Text(destination.displayName).tag(destination)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(viewModel.isEncoding)
+
+            Text(viewModel.saveDestination.explanation)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Saving")
+        }
     }
 
     // MARK: Advanced section

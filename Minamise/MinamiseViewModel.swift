@@ -31,6 +31,14 @@ final class MinamiseViewModel {
     var batchCompletedCount = 0
     var batchFailedCount = 0
     var destination: Destination = .general
+    var saveDestination: SaveDestination = .automatic {
+        didSet {
+            UserDefaults.standard.set(
+                saveDestination.rawValue,
+                forKey: SaveDestination.storageKey
+            )
+        }
+    }
     var totalSavedDisplay: String = SavingsTracker.savedDisplay
     var totalFilesDisplay: Int = SavingsTracker.totalFiles
     var trimStart: Double = 0
@@ -142,6 +150,10 @@ final class MinamiseViewModel {
     var sourcePixelSize: CGSize?
 
     init() {
+        if let raw = UserDefaults.standard.string(forKey: SaveDestination.storageKey),
+           let saved = SaveDestination(rawValue: raw) {
+            saveDestination = saved
+        }
         loadBatchPresets()
         observeSavings()
         // Housekeeping touches the filesystem; keep launch responsive.
@@ -644,7 +656,7 @@ final class MinamiseViewModel {
         }
 
         // Photos batch: already saved per item. Files batch: results stay in Documents.
-        if sourceType == .files {
+        if !saveDestination.prefersPhotos(sourceIsPhotos: sourceType == .photos) {
             // Point exporter at first success for convenience.
             if let first = jobs.first(where: { $0.status == .succeeded })?.resultURL {
                 pendingExportURL = first
@@ -800,7 +812,8 @@ final class MinamiseViewModel {
             if jobs.count == 1 {
                 Haptics.success()
                 autoSave(url: finalURL)
-            } else if sourceType == .photos {
+            } else if saveDestination.prefersPhotos(sourceIsPhotos: sourceType == .photos),
+                      Self.photosImportExtensions.contains(finalURL.pathExtension.lowercased()) {
                 saveToPhotosLibrary(finalURL, updateMainProgress: false)
             }
         }
@@ -914,13 +927,15 @@ final class MinamiseViewModel {
         }
     }
 
+    private static let photosImportExtensions: Set<String> = [
+        "mp4", "mov", "m4v", "jpg", "jpeg", "heic", "heif", "png", "gif",
+    ]
+
     private func autoSave(url: URL) {
         let ext = url.pathExtension.lowercased()
-        let photosCanImport = ["mp4", "mov", "m4v", "jpg", "jpeg", "heic", "heif", "png", "gif"]
 
-        switch sourceType {
-        case .photos:
-            if photosCanImport.contains(ext) {
+        if saveDestination.prefersPhotos(sourceIsPhotos: sourceType == .photos) {
+            if Self.photosImportExtensions.contains(ext) {
                 saveToPhotosLibrary(url, updateMainProgress: true)
             } else {
                 progress = .succeeded(
@@ -930,7 +945,7 @@ final class MinamiseViewModel {
                 pendingExportURL = url
                 if jobs.count == 1 { jobs[0].resultURL = url }
             }
-        case .files:
+        } else {
             progress = .succeeded(message: String(localized: "Choose where to save…"))
             pendingExportURL = url
             if jobs.count == 1 { jobs[0].resultURL = url }

@@ -323,3 +323,10 @@
 "Trim end must be after trim start." = "จุดสิ้นสุดต้องอยู่หลังจุดเริ่มต้น";
 "%lld shared files ready" = "ไฟล์ที่แชร์ %lld รายการพร้อมแล้ว";
 "Couldn't import some shared files." = "ไม่สามารถนำเข้าไฟล์ที่แชร์บางไฟล์ได้";
+"Saving" = "การบันทึก";
+"Save results to" = "บันทึกผลลัพธ์ไปที่";
+"Match Source" = "ตรงกับต้นทาง";
+"Files…" = "ไฟล์…";
+"Photos imports save to Photos; Files imports ask where to save." = "รายการจากรูปภาพจะบันทึกไปยังรูปภาพ รายการจากไฟล์จะถามตำแหน่งที่บันทึก";
+"Save photos and videos to Photos automatically. Originals are untouched. Audio still asks where to save." = "รูปภาพและวิดีโอจะถูกบันทึกไปยังรูปภาพโดยอัตโนมัติ ต้นฉบับไม่ถูกแก้ไข เสียงจะถามตำแหน่งที่บันทึก";
+"Ask where to save each result. Files remembers your last folder." = "จะถามตำแหน่งที่บันทึกสำหรับแต่ละผลลัพธ์ ไฟล์จะจดจำโฟลเดอร์ล่าสุด";

@@ -323,3 +323,10 @@
 "Trim end must be after trim start." = "El fin debe ser posterior al inicio.";
 "%lld shared files ready" = "%lld archivos compartidos listos";
 "Couldn't import some shared files." = "No se pudieron importar algunos archivos compartidos.";
+"Saving" = "Guardado";
+"Save results to" = "Guardar resultados en";
+"Match Source" = "Según el origen";
+"Files…" = "Archivos…";
+"Photos imports save to Photos; Files imports ask where to save." = "Los elementos de Fotos se guardan en Fotos; los de Archivos preguntan dónde guardar.";
+"Save photos and videos to Photos automatically. Originals are untouched. Audio still asks where to save." = "Las fotos y videos se guardan automáticamente en Fotos. Los originales no se modifican. El audio sigue preguntando dónde guardar.";
+"Ask where to save each result. Files remembers your last folder." = "Pregunta dónde guardar cada resultado. Archivos recuerda tu última carpeta.";

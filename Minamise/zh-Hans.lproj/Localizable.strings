@@ -323,3 +323,10 @@
 "Trim end must be after trim start." = "终点必须晚于起点。";
 "%lld shared files ready" = "已准备好 %lld 个共享文件";
 "Couldn't import some shared files." = "无法导入部分共享文件。";
+"Saving" = "保存";
+"Save results to" = "保存结果到";
+"Match Source" = "与来源一致";
+"Files…" = "文件…";
+"Photos imports save to Photos; Files imports ask where to save." = "从照片导入的保存到照片；从文件导入的会询问保存位置。";
+"Save photos and videos to Photos automatically. Originals are untouched. Audio still asks where to save." = "照片和视频会自动保存到照片。原始文件保持不变。音频仍会询问保存位置。";
+"Ask where to save each result. Files remembers your last folder." = "每次结果都会询问保存位置。文件会记住上次的文件夹。";

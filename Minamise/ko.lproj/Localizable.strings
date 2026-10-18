@@ -323,3 +323,10 @@
 "Trim end must be after trim start." = "끝은 시작보다 뒤여야 합니다.";
 "%lld shared files ready" = "공유 파일 %lld개 준비됨";
 "Couldn't import some shared files." = "일부 공유 파일을 가져올 수 없습니다.";
+"Saving" = "저장";
+"Save results to" = "결과 저장 위치";
+"Match Source" = "소스에 맞춤";
+"Files…" = "파일…";
+"Photos imports save to Photos; Files imports ask where to save." = "사진에서 가져온 항목은 사진에 저장하고, 파일에서 가져온 항목은 저장 위치를 묻습니다.";
+"Save photos and videos to Photos automatically. Originals are untouched. Audio still asks where to save." = "사진과 동영상은 자동으로 사진에 저장됩니다. 원본은 변경되지 않습니다. 오디오는 저장 위치를 묻습니다.";
+"Ask where to save each result. Files remembers your last folder." = "각 결과의 저장 위치를 묻습니다. 파일은 마지막 폴더를 기억합니다.";
