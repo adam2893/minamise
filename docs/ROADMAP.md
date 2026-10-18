@@ -31,7 +31,7 @@ and record thermal state — simulator numbers are not useful.
 
 - [x] **Shortcuts / App Intents**: "Minamise File" action with preset, trim, strip metadata; returns a file for Shortcuts to save — shipped in 1.2.0 (17)
 - [ ] **ETA + completion notification** for long encodes (local notification only)
-- [ ] **Share extension**: accept multiple items (raise activation rule from 1)
+- [x] **Share extension**: accepts up to 10 items; pending batches merge and append to the queue — shipped in 1.3.0 (18)
 - [ ] **Default save destination**: optional auto-save to Photos; remember last Files folder
 - [ ] **HDR policy**: detect HDR10 / Dolby Vision, preserve color metadata or warn before flattening
 - [ ] **Vietnamese + de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
