@@ -173,15 +173,26 @@ struct ContentView: View {
 
     private var savingsDashboardSection: some View {
         Section {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline) {
-                    SavingsMetric(title: "Total saved", value: viewModel.totalSavedDisplay)
-                    Spacer(minLength: 24)
-                    SavingsMetric(title: "Files minamised", value: "\(viewModel.totalFilesDisplay)")
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    SavingsMetric(title: "Total saved", value: viewModel.totalSavedDisplay)
-                    SavingsMetric(title: "Files minamised", value: "\(viewModel.totalFilesDisplay)")
+            GroupBox {
+                VStack(alignment: .leading, spacing: 12) {
+                    Gauge(value: viewModel.savingsFraction) {
+                        Label("Space saved", systemImage: "arrow.down.circle")
+                            .font(.subheadline)
+                    } currentValueLabel: {
+                        Text(viewModel.savingsPercentDisplay)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                    }
+                    .tint(.green)
+
+                    Divider()
+
+                    VStack(spacing: 8) {
+                        LabeledContent("Total saved", value: viewModel.totalSavedDisplay)
+                        LabeledContent("Original size", value: viewModel.totalInputDisplay)
+                        LabeledContent("Files minamised", value: "\(viewModel.totalFilesDisplay)")
+                    }
+                    .font(.subheadline)
                 }
             }
         } header: {

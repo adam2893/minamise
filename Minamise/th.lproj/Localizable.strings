@@ -342,3 +342,4 @@
 "Minamise Anyway" = "บีบอัดต่อไป";
 "Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR." = "ตัวจัดระเบียบคลังภาพจะเข้ารหัสใหม่เป็น SDR ดังนั้น HDR จะหายไป ใช้ 'ลบเฉพาะข้อมูลเมตา' ในแอปหลักเพื่อคง HDR ไว้";
 "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "ต้นฉบับ HDR (%@) การเข้ารหัสใหม่อาจลดทอนเป็น SDR เลือก 'ลบเฉพาะข้อมูลเมตา' เพื่อรักษา HDR";
+"Space saved" = "พื้นที่ที่ประหยัดได้";

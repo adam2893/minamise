@@ -47,7 +47,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Sticky bottom action bar** (`.safeAreaInset`) with Start/Cancel + compact progress
 - [x] **Media thumbnails** in source + queue rows (ImageIO / AVAssetImageGenerator + cache)
 - [x] **Progressive disclosure**: move Destination, Target Size, Multi-Output, Presets, Advanced into an Options screen
-- [ ] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows
+- [x] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows — shipped in 1.9.0 (25)
 - [x] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
 - [ ] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta
 - [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
@@ -87,7 +87,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [x] `ci.yml`: run the 99 unit tests on push/PR
+- [x] `ci.yml`: run the 100 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target

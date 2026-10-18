@@ -66,6 +66,9 @@ struct MinamiseApp: App {
                     }
                     #endif
                     isShowingOnboarding = !hasSeenOnboarding
+                    // Snapshot demo totals are seeded in init, after the view
+                    // model read the previous values — re-read them here.
+                    viewModel.refreshSavingsDisplays()
                     await viewModel.consumePendingSharedImportIfNeeded()
                 }
         }

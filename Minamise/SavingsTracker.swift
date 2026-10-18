@@ -45,6 +45,12 @@ struct SavingsTracker {
         NotificationCenter.default.post(name: didChange, object: nil)
     }
 
+    /// Share of all processed input that was saved, clamped to 0...1.
+    static func savedFraction(savedBytes: Int64, inputBytes: Int64) -> Double {
+        guard inputBytes > 0 else { return 0 }
+        return min(1, max(0, Double(savedBytes) / Double(inputBytes)))
+    }
+
     /// Human-readable summary for the dashboard.
     static var savedDisplay: String {
         // ByteCountFormatter renders 0 as "Zero KB" in English; show a plain zero.

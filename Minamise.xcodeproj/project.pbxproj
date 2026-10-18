@@ -99,7 +99,6 @@
 		A9FB9529BF112EE3232D6D7B /* MediaTypeDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9ABEA8EFBF3AD6BF8225DD /* MediaTypeDetectionTests.swift */; };
 		B0C40CF3EBBE31841FCA4132 /* libavfilter.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3D0E88FDBBB23563F525267 /* libavfilter.xcframework */; };
 		B1265FDA2ABB4999BB6757E5 /* ShareActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F2D60520A1FA17483AD35E4 /* ShareActivityView.swift */; };
-		B64BBFEE20FF3C84F13471BF /* SavingsMetric.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DA3F69C8F639CCDC2487E3B /* SavingsMetric.swift */; };
 		BD28FB112A5E2664EF514F01 /* libswresample.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E5BE3E193578442AEE5DBC4C /* libswresample.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		BE3960E6A273298658E2832B /* MinamiseShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5031440020D75937FD08DC79 /* MinamiseShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C72209B28F1BB24C01A75A0E /* libavutil.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 3ADADDFBEA9E7A1EA1A7C2AB /* libavutil.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -220,7 +219,6 @@
 		3AF16B73FAD303EDD14F61ED /* LibraryCandidate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryCandidate.swift; sourceTree = "<group>"; };
 		3CE0D19AA2C8E9C0F9EB1E9C /* PhotoLibraryProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryProbe.swift; sourceTree = "<group>"; };
 		3CF804D721537AA71F8E772A /* ImageIOTranscoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageIOTranscoderTests.swift; sourceTree = "<group>"; };
-		3DA3F69C8F639CCDC2487E3B /* SavingsMetric.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsMetric.swift; sourceTree = "<group>"; };
 		3F41331BA5CFE63B651D4234 /* libswscale.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = libswscale.xcframework; path = Vendor/libswscale.xcframework; sourceTree = "<group>"; };
 		44FEEDED7EB49BCB6C198B33 /* LibraryCleanerViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryCleanerViewModelTests.swift; sourceTree = "<group>"; };
 		451F24A5B3605C062A55CB05 /* MinamiseViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinamiseViewModel.swift; sourceTree = "<group>"; };
@@ -369,7 +367,6 @@
 				10C77A0808FAC4032BDA4F4B /* RootView.swift */,
 				0D4014AB6CF5022FF69D5470 /* SaveDestination.swift */,
 				13FC0E8FD70A256728EC174C /* SavePresetView.swift */,
-				3DA3F69C8F639CCDC2487E3B /* SavingsMetric.swift */,
 				E7F501FCCF087ECEE737F501 /* SavingsTracker.swift */,
 				0F2D60520A1FA17483AD35E4 /* ShareActivityView.swift */,
 				592179C07ECEB9181FF46981 /* SpotlightIndexer.swift */,
@@ -766,7 +763,6 @@
 				5511C179AB180A73C357D166 /* RootView.swift in Sources */,
 				542776E13724A80345E0E5C8 /* SaveDestination.swift in Sources */,
 				2FD8FEF92615BC0D2EAB0508 /* SavePresetView.swift in Sources */,
-				B64BBFEE20FF3C84F13471BF /* SavingsMetric.swift in Sources */,
 				49E73352B48DB102883B255F /* SavingsTracker.swift in Sources */,
 				B1265FDA2ABB4999BB6757E5 /* ShareActivityView.swift in Sources */,
 				20E274218124FD91956630C1 /* SharedImport.swift in Sources */,
@@ -969,7 +965,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.9.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1102,7 +1098,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.9.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

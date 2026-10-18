@@ -45,6 +45,19 @@ final class MinamiseViewModel {
     }
     var totalSavedDisplay: String = SavingsTracker.savedDisplay
     var totalFilesDisplay: Int = SavingsTracker.totalFiles
+    var totalInputDisplay: String = MinamiseViewModel.inputDisplay(SavingsTracker.totalInputBytes)
+
+    /// 0...1 share of processed input that was saved, for the dashboard gauge.
+    var savingsFraction: Double {
+        SavingsTracker.savedFraction(
+            savedBytes: SavingsTracker.totalSavedBytes,
+            inputBytes: SavingsTracker.totalInputBytes
+        )
+    }
+
+    var savingsPercentDisplay: String {
+        savingsFraction.formatted(.percent.precision(.fractionLength(0)))
+    }
     var trimStart: Double = 0
     var trimEnd: Double = 0
     var targetFileSizeMB: Double = 0  // 0 = no target
@@ -191,8 +204,22 @@ final class MinamiseViewModel {
                 guard let self else { return }
                 self.totalSavedDisplay = SavingsTracker.savedDisplay
                 self.totalFilesDisplay = SavingsTracker.totalFiles
+                self.totalInputDisplay = Self.inputDisplay(SavingsTracker.totalInputBytes)
             }
         }
+    }
+
+    /// Re-read persisted totals. Also covers snapshot seeding, which writes
+    /// defaults after the view model has already been created.
+    func refreshSavingsDisplays() {
+        totalSavedDisplay = SavingsTracker.savedDisplay
+        totalFilesDisplay = SavingsTracker.totalFiles
+        totalInputDisplay = Self.inputDisplay(SavingsTracker.totalInputBytes)
+    }
+
+    private static func inputDisplay(_ bytes: Int64) -> String {
+        guard bytes > 0 else { return "0 KB" }
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 
     // MARK: - Batch presets
@@ -840,6 +867,7 @@ final class MinamiseViewModel {
             }
             totalSavedDisplay = SavingsTracker.savedDisplay
             totalFilesDisplay = SavingsTracker.totalFiles
+            totalInputDisplay = Self.inputDisplay(SavingsTracker.totalInputBytes)
             Diagnostics.encodeEvent(
                 profile: profile.id.rawValue,
                 engine: engineName,
@@ -940,6 +968,7 @@ final class MinamiseViewModel {
                 SavingsTracker.record(inputBytes: inputBytes, outputBytes: outputBytes)
                 totalSavedDisplay = SavingsTracker.savedDisplay
                 totalFilesDisplay = SavingsTracker.totalFiles
+                totalInputDisplay = Self.inputDisplay(SavingsTracker.totalInputBytes)
 
                 // Spotlight index.
                 if let mediaType = detectedMediaType {

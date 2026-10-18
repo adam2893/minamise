@@ -29,4 +29,15 @@ final class SavingsTrackerTests: XCTestCase {
         XCTAssertEqual(SavingsTracker.totalSavedBytes, 0)
         XCTAssertEqual(SavingsTracker.totalFiles, 1)
     }
+
+    func testSavedFraction() {
+        XCTAssertEqual(
+            SavingsTracker.savedFraction(savedBytes: 250, inputBytes: 1_000),
+            0.25,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(SavingsTracker.savedFraction(savedBytes: 0, inputBytes: 1_000), 0)
+        XCTAssertEqual(SavingsTracker.savedFraction(savedBytes: 10, inputBytes: 0), 0)
+        XCTAssertEqual(SavingsTracker.savedFraction(savedBytes: 2_000, inputBytes: 1_000), 1)
+    }
 }

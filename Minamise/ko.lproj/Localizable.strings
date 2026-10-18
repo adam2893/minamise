@@ -342,3 +342,4 @@
 "Minamise Anyway" = "그래도 압축";
 "Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR." = "라이브러리 정리 도구는 SDR로 다시 인코딩하므로 HDR이 사라집니다. HDR을 유지하려면 메인 앱에서 '메타데이터만 제거'를 사용하세요.";
 "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "HDR 소스(%@). 다시 인코딩하면 SDR로 변환됩니다. HDR을 유지하려면 '메타데이터만 제거'를 선택하세요.";
+"Space saved" = "절약한 공간";
