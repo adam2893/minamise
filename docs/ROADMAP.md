@@ -52,7 +52,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta — shipped in 1.10.0 (26)
 - [x] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About — moved into About in 1.13.0 (29)
 - [x] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels — shipped in 1.11.0 (27)
-- [ ] **Subtle motion** for queue/progress updates, respecting Reduce Motion
+- [x] **Subtle motion** for queue/progress updates, respecting Reduce Motion — shipped in 1.14.0 (30)
 - [x] **Empty states** with `ContentUnavailableView` where a section has nothing to show — shipped in 1.12.0 (28)
 - [ ] **iPad check**: constrain the Form width or reconsider layout if it feels stretched
 - [ ] Refresh App Store screenshots after the polish pass

@@ -72,5 +72,6 @@ struct ActionBar: View {
         .padding(.vertical, 10)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+        .subtleAnimation(viewModel.progressFraction)
     }
 }

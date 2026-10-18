@@ -8,11 +8,11 @@
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **104** unit tests (`MinamiseTests`) |
-| Marketing version | **1.13.0** (`project.yml`) |
-| Latest TestFlight | **1.13.0 (29)** |
+| Marketing version | **1.14.0** (`project.yml`) |
+| Latest TestFlight | **1.14.0 (30)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **Subtle motion** (Reduce Motion aware) |
+| Next major feature | **iPad layout check** |
 
 ---
 
@@ -41,6 +41,7 @@
 | **Before/After (1.11)** | Material knob with arrows + first-run drag hint; material labels kept. |
 | **Empty states (1.12)** | Library uses ContentUnavailableView before first scan and after an empty scan, with Scan Now/Again. |
 | **Toolbar (1.13)** | One About icon; Appearance moved into About with the same persisted setting. |
+| **Motion (1.14)** | `subtleAnimation` modifier: snappy transitions for queue/progress, disabled by Reduce Motion. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -89,6 +90,7 @@
 | **1.11.0** | Before/After draggable knob and one-time compare hint |
 | **1.12.0** | Library empty states with ContentUnavailableView and inline scan actions |
 | **1.13.0** | Toolbar simplified to About; Appearance picker lives in About |
+| **1.14.0** | Reduce Motion aware queue and progress transitions |
 
 ### Notable fixes (lifetime)
 

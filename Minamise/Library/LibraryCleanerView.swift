@@ -315,6 +315,8 @@ struct LibraryCleanerView: View {
                 Spacer()
                 Text("\(coordinator.processedCount)/\(coordinator.totalCount)")
                     .font(.caption)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
                     .foregroundStyle(.secondary)
             }
             Button("Cancel", role: .cancel) {
@@ -326,6 +328,7 @@ struct LibraryCleanerView: View {
         .padding(.vertical, 10)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+        .subtleAnimation(coordinator.overallFraction)
     }
 
     /// Check for HDR before encoding; not every selected video can be probed

@@ -176,6 +176,7 @@ struct ContentView: View {
                             .contentTransition(.numericText())
                     }
                     .tint(.green)
+                    .subtleAnimation(viewModel.savingsFraction)
 
                     Divider()
 
@@ -333,8 +334,11 @@ struct ContentView: View {
                     }
                     .disabled(viewModel.isEncoding)
                 }
+                .subtleAnimation(job.status)
+                .subtleAnimation(job.progressFraction)
             }
         }
+        .subtleAnimation(viewModel.jobs.count)
     }
 
     private func statusColor(_ status: BatchJob.Status) -> Color {
