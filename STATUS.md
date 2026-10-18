@@ -16,7 +16,7 @@
 | **1.0.2** | Earlier TestFlight build 12 (metadata preserve fix) |
 | **1.0.3** | **On TestFlight** — build **15** (UI polish, localization, iOS 18 minimum) |
 | Local marketing version in `project.yml` | `1.0.3` |
-| Unit tests | **71** passing (`MinamiseTests`) |
+| Unit tests | **73** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
 

@@ -5,6 +5,7 @@ import UIKit
 @MainActor
 struct LibraryCleanerView: View {
     @State private var viewModel = LibraryCleanerViewModel()
+    @State private var coordinator = LibraryEncodeCoordinator()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -35,7 +36,7 @@ struct LibraryCleanerView: View {
                                 Label("Scan", systemImage: "arrow.clockwise")
                             }
                         }
-                        .disabled(!viewModel.canScan)
+                        .disabled(!viewModel.canScan || coordinator.isEncoding)
                         .accessibilityLabel("Scan Photos")
                     }
                 }
@@ -88,12 +89,19 @@ struct LibraryCleanerView: View {
         List {
             if viewModel.isLimited {
                 Section {
-                    Label(
-                        "Limited photos access. Only the photos you selected are scanned.",
-                        systemImage: "info.circle"
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label(
+                            "Limited photos access. Only the photos you selected are scanned.",
+                            systemImage: "info.circle"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                        Button("Select More Photos…") {
+                            LimitedLibraryPicker.present()
+                        }
+                        .font(.footnote)
+                    }
                 }
             }
 
@@ -137,6 +145,7 @@ struct LibraryCleanerView: View {
                         ) {
                             viewModel.toggle(candidate)
                         }
+                        .disabled(coordinator.isEncoding)
                     }
                 } header: {
                     HStack {
@@ -149,8 +158,24 @@ struct LibraryCleanerView: View {
                                 viewModel.selectAll()
                             }
                         }
+                        .disabled(coordinator.isEncoding)
                         .font(.caption)
                         .textCase(nil)
+                    }
+                }
+            }
+
+            if !coordinator.results.isEmpty, !coordinator.isEncoding {
+                Section("Results") {
+                    Text("\(coordinator.completedCount) saved · \(coordinator.failedCount) failed")
+                        .font(.footnote)
+
+                    ForEach(coordinator.results) { result in
+                        if let error = result.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
             }
@@ -161,10 +186,13 @@ struct LibraryCleanerView: View {
                 } label: {
                     Label("Scan Settings", systemImage: "slider.horizontal.3")
                 }
+                .disabled(coordinator.isEncoding)
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !viewModel.selectedIDs.isEmpty {
+            if coordinator.isEncoding {
+                encodingBar
+            } else if !viewModel.selectedIDs.isEmpty {
                 selectionSummary
             }
         }
@@ -186,7 +214,7 @@ struct LibraryCleanerView: View {
     }
 
     private var selectionSummary: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 8) {
             HStack {
                 Text("\(viewModel.selectedIDs.count) selected")
                     .font(.footnote)
@@ -197,6 +225,45 @@ struct LibraryCleanerView: View {
             Text("Estimated savings \(rangeText(viewModel.selectedSavings))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            Button {
+                let selected = viewModel.selectedCandidates
+                let settings = viewModel.settings
+                Task {
+                    await coordinator.start(candidates: selected, settings: settings)
+                    if coordinator.state != .cancelled {
+                        viewModel.deselectAll()
+                    }
+                }
+            } label: {
+                Text("Minamise \(viewModel.selectedIDs.count)")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private var encodingBar: some View {
+        VStack(spacing: 6) {
+            ProgressView(value: coordinator.overallFraction)
+            HStack {
+                Text(coordinator.currentName ?? "Working…")
+                    .font(.caption)
+                    .lineLimit(1)
+                Spacer()
+                Text("\(coordinator.processedCount)/\(coordinator.totalCount)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Button("Cancel", role: .cancel) {
+                coordinator.cancel()
+            }
+            .buttonStyle(.bordered)
         }
         .padding(.horizontal)
         .padding(.vertical, 10)

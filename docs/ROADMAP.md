@@ -19,8 +19,9 @@ and record thermal state — simulator numbers are not useful.
 - [ ] Foreground queue + cancel; no silent full-library rewrite
 - [x] Scanner heuristics, candidate model, auth + scan view model
 - [x] Library tab UI shell (auth, scan, filters, candidate list, selection) — DEBUG-only entry for now
-- [ ] Limited-library picker (Select More Photos…)
-- [ ] Staging + save-new-assets, then optional replace/delete flow
+- [x] Limited-library picker (Select More Photos…)
+- [x] Staging + save-new-assets (balanced HEVC/HEIC, originals untouched)
+- [ ] Opt-in delete originals / replace flow with confirmation
 
 ## Next — small, high leverage
 
@@ -81,7 +82,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [ ] `ci.yml`: run the 71 unit tests on push/PR (currently only the manual TestFlight job)
+- [ ] `ci.yml`: run the 73 unit tests on push/PR (currently only the manual TestFlight job)
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
