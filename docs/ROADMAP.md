@@ -27,6 +27,7 @@ and record thermal state — simulator numbers are not useful.
 - [ ] **HDR policy**: detect HDR10 / Dolby Vision, preserve color metadata or warn before flattening
 - [ ] **Vietnamese + de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
 - [ ] Per-locale screenshot snapshots so truncation is caught before shipping
+- [ ] **In-app language picker** (About → Language) — optional; system per-app language already exists, runtime switch may need a relaunch
 
 ## Performance backlog
 
@@ -62,6 +63,7 @@ and record thermal state — simulator numbers are not useful.
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 17 target
+- [ ] iOS 26 visual QA + refreshed App Store screenshots (system design is already inherited; no custom glass)
 - [ ] Instruments signposts around decode / encode / mux; baseline table per codec + device
 
 ## Not doing
