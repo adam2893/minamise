@@ -119,6 +119,7 @@
 		DE4C25F9F1ED13F1A9C02BC4 /* SharedImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0305DDCD68BA70A986DA3088 /* SharedImportTests.swift */; };
 		DFAC01FB92197B1475696D76 /* LibraryCandidateRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FFA7ADF878BA48E873B131E /* LibraryCandidateRow.swift */; };
 		E1251650DFC60DA863DC5236 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34D74A828A21BAC3EF6B2271 /* AppInfo.swift */; };
+		E63DE497E8C8C4750A68B444 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = CEEDF214E6F47FC6521BF2AC /* Localizable.strings */; };
 		E872DD03F1E11DFBA726A2B4 /* DiagnosticsRedactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1BAD2EDC19BA9EE47483C1 /* DiagnosticsRedactionTests.swift */; };
 		EAE7E9CDF609D3CFECB9C9EF /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7C4DDB6B47B16C904A8A7B3F /* Localizable.strings */; };
 		EB44F0DC27E0F6749E083B6D /* libswscale.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F41331BA5CFE63B651D4234 /* libswscale.xcframework */; };
@@ -204,7 +205,7 @@
 		13326E55FEA89FF3E37156AF /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = id.lproj/Localizable.strings; sourceTree = "<group>"; };
 		1361B6290353E19E4BC03C7C /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		13FC0E8FD70A256728EC174C /* SavePresetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavePresetView.swift; sourceTree = "<group>"; };
-		14BA79A71A7CF0AD520F3362 /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		14BA79A71A7CF0AD520F3362 /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		15446D486CFF9524C77EC0D7 /* MinamiseViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinamiseViewModelTests.swift; sourceTree = "<group>"; };
 		15BF79D0ED980CACA86985A3 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		160CB8ED9705CD58D9DA2C2D /* FFmpegCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FFmpegCommandTests.swift; sourceTree = "<group>"; };
@@ -295,6 +296,7 @@
 		CCE991CB1597C5C8E1965F01 /* EncodeETA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncodeETA.swift; sourceTree = "<group>"; };
 		CD121137703A0D70AD8DD329 /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		CD47E21C1FD15307F9E01996 /* MediaImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaImporter.swift; sourceTree = "<group>"; };
+		CEEDF214E6F47FC6521BF2AC /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		D1F76DCF8B4335A43F56429F /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = "fr-FR.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		D69BC47348BAA522D2583D7B /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = id.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DE98FFD38DD2125549BD6995 /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = "pt-BR.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -371,6 +373,7 @@
 				DE98FFD38DD2125549BD6995 /* Localizable.strings */,
 				36F41ACEE227E4FF71C1FE72 /* Localizable.strings */,
 				14BA79A71A7CF0AD520F3362 /* Localizable.strings */,
+				CEEDF214E6F47FC6521BF2AC /* Localizable.strings */,
 				FBEC1B5CB317BC601CE64E4A /* MediaEncoderProtocol.swift */,
 				2C2E8E5536285CBE1530E9A1 /* MediaEngineFactory.swift */,
 				CD47E21C1FD15307F9E01996 /* MediaImporter.swift */,
@@ -655,6 +658,7 @@
 				ko,
 				"pt-BR",
 				th,
+				tr,
 				"zh-Hans",
 			);
 			mainGroup = 9D20D746529F6AB8E3A1C692;
@@ -679,12 +683,13 @@
 			files = (
 				875B437E2BEF0432AADFF577 /* Assets.xcassets in Resources */,
 				272245796AE30FD0822C86DD /* Localizable.strings in Resources */,
-				A6C73DA56B1948CF8EDF08D5 /* Localizable.strings in Resources */,
+				E63DE497E8C8C4750A68B444 /* Localizable.strings in Resources */,
 				79122C334A807388833EC022 /* Localizable.strings in Resources */,
 				381B9B628149B84B610519A0 /* Localizable.strings in Resources */,
 				817A96B9E8DC6608ED91164C /* Localizable.strings in Resources */,
 				6979BA6999DC3DEC9F7876AB /* Localizable.strings in Resources */,
 				FD2D02BA1721E13A629A95ED /* Localizable.strings in Resources */,
+				A6C73DA56B1948CF8EDF08D5 /* Localizable.strings in Resources */,
 				3C8975FF97BBE243654B71B0 /* Localizable.strings in Resources */,
 				60802A9B5A2B52AB33A429D6 /* Localizable.strings in Resources */,
 				9980E3065312E6C177D85618 /* Localizable.strings in Resources */,
@@ -999,7 +1004,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.19.0;
+				MARKETING_VERSION = 1.20.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1132,7 +1137,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.19.0;
+				MARKETING_VERSION = 1.20.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

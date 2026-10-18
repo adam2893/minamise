@@ -4,7 +4,7 @@ import XCTest
 /// screenshot per locale, so new copy/truncation is reviewable before release.
 final class LocalizationSnapshotUITests: XCTestCase {
 
-    private let languages = ["en", "de", "es-ES", "fr-FR", "id", "it", "ja", "ko", "pt-BR", "th", "zh-Hans"]
+    private let languages = ["en", "de", "es-ES", "fr-FR", "id", "it", "ja", "ko", "pt-BR", "th", "tr", "zh-Hans"]
 
     @MainActor
     func testEveryLocaleRendersMainScreen() {

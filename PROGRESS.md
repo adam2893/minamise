@@ -8,11 +8,11 @@
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **107** unit tests (`MinamiseTests`) |
-| Marketing version | **1.19.0** (`project.yml`) |
-| Latest TestFlight | **1.19.0 (35)** |
+| Marketing version | **1.20.0** (`project.yml`) |
+| Latest TestFlight | **1.20.0 (36)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **tr/ru locales** |
+| Next major feature | **Russian locale** |
 
 ---
 
@@ -47,6 +47,7 @@
 | **Localization (1.17)** | Key parity, non-empty values, printf-specifier parity; per-locale main-screen UI snapshots. |
 | **German (1.18)** | `de.lproj` (348 keys), picker entry, parity tests and snapshot language list. |
 | **Italian (1.19)** | `it.lproj` (348 keys), picker entry, parity tests and snapshot language list. |
+| **Turkish (1.20)** | `tr.lproj` (348 keys), picker entry, parity tests and snapshot language list. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -101,6 +102,7 @@
 | **1.17.0** | Localization key/format parity tests and per-locale UI snapshots |
 | **1.18.0** | German UI localization (10 shipped languages including English) |
 | **1.19.0** | Italian UI localization (11 shipped languages including English) |
+| **1.20.0** | Turkish UI localization (12 shipped languages including English) |
 
 ### Notable fixes (lifetime)
 
