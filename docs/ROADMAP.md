@@ -29,6 +29,24 @@ and record thermal state — simulator numbers are not useful.
 - [ ] Per-locale screenshot snapshots so truncation is caught before shipping
 - [ ] **In-app language picker** (About → Language) — optional; system per-app language already exists, runtime switch may need a relaunch
 
+## UI polish — native, no custom chrome
+
+The rule stays: standard SwiftUI components, semantic colors, system font. "Nicer" comes from
+hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom tab bar.
+
+- [ ] **Sticky bottom action bar** (`.safeAreaInset`) with Start/Cancel + compact progress
+- [ ] **Media thumbnails** in source + queue rows (ImageIO / AVAssetImageGenerator + cache)
+- [ ] **Progressive disclosure**: move Destination, Target Size, Multi-Output, Presets, Advanced into an Options screen
+- [ ] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows
+- [ ] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
+- [ ] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta
+- [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
+- [ ] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels
+- [ ] **Subtle motion** for queue/progress updates, respecting Reduce Motion
+- [ ] **Empty states** with `ContentUnavailableView` where a section has nothing to show
+- [ ] **iPad check**: constrain the Form width or reconsider layout if it feels stretched
+- [ ] Refresh App Store screenshots after the polish pass
+
 ## Performance backlog
 
 ### AV1 (software)
