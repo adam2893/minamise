@@ -337,7 +337,7 @@ struct ContentView: View {
                     Button(role: .destructive) {
                         viewModel.removeJob(id: job.id)
                     } label: {
-                        Label("Remove", systemImage: "trash")
+                        Label("Delete", systemImage: "trash")
                     }
                     .disabled(viewModel.isEncoding)
                 }
