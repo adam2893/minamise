@@ -9,6 +9,7 @@ import Foundation
 enum AppLanguage: String, CaseIterable, Identifiable {
     case system = ""
     case english = "en"
+    case german = "de"
     case spanish = "es-ES"
     case french = "fr-FR"
     case indonesian = "id"
@@ -30,6 +31,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         switch self {
         case .system: return String(localized: "System (device)")
         case .english: return "English"
+        case .german: return "Deutsch"
         case .spanish: return "Español"
         case .french: return "Français"
         case .indonesian: return "Bahasa Indonesia"
