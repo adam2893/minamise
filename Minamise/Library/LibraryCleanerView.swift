@@ -7,6 +7,8 @@ struct LibraryCleanerView: View {
     @State private var viewModel = LibraryCleanerViewModel()
     @State private var coordinator = LibraryEncodeCoordinator()
     @State private var showDeleteConfirmation = false
+    @State private var showHDRWarning = false
+    @State private var isCheckingHDR = false
     @State private var pendingCandidates: [LibraryCandidate] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -67,11 +69,23 @@ struct LibraryCleanerView: View {
             titleVisibility: .visible
         ) {
             Button("Save and Delete Originals", role: .destructive) {
-                startEncoding(pendingCandidates)
+                requestStart(pendingCandidates)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("New files are saved to Photos first. The originals cannot be recovered.")
+        }
+        .confirmationDialog(
+            "HDR video selected",
+            isPresented: $showHDRWarning,
+            titleVisibility: .visible
+        ) {
+            Button("Minamise Anyway", role: .destructive) {
+                startEncoding(pendingCandidates)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR.")
         }
     }
 
@@ -258,7 +272,7 @@ struct LibraryCleanerView: View {
                     pendingCandidates = selected
                     showDeleteConfirmation = true
                 } else {
-                    startEncoding(selected)
+                    requestStart(selected)
                 }
             } label: {
                 Text("Minamise \(viewModel.selectedIDs.count)")
@@ -266,6 +280,7 @@ struct LibraryCleanerView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .disabled(isCheckingHDR)
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
@@ -294,6 +309,23 @@ struct LibraryCleanerView: View {
         .padding(.vertical, 10)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    /// Check for HDR before encoding; not every selected video can be probed
+    /// without a download, so only local videos trigger the warning.
+    private func requestStart(_ candidates: [LibraryCandidate]) {
+        guard !candidates.isEmpty, !isCheckingHDR else { return }
+        isCheckingHDR = true
+        Task {
+            let hdr = await LibraryHDRProbe.hdrCandidates(in: candidates)
+            isCheckingHDR = false
+            if hdr.isEmpty {
+                startEncoding(candidates)
+            } else {
+                pendingCandidates = candidates
+                showHDRWarning = true
+            }
+        }
     }
 
     private func startEncoding(_ candidates: [LibraryCandidate]) {

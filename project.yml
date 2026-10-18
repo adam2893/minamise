@@ -15,7 +15,7 @@ settings:
     # MARKETING_VERSION → CFBundleShortVersionString (user-facing, e.g. 1.0.0)
     # CURRENT_PROJECT_VERSION → CFBundleVersion (build number, integer)
     VERSIONING_SYSTEM: "apple-generic"
-    MARKETING_VERSION: "1.7.0"
+    MARKETING_VERSION: "1.8.0"
     # Keep equal to the last uploaded build. CI uploads max(this + 1, latest TestFlight + 1).
     CURRENT_PROJECT_VERSION: "23"
     # Keep dylib versioning aligned if any static libs are versioned later

@@ -34,7 +34,7 @@ and record thermal state — simulator numbers are not useful.
 - [x] **Share extension**: accepts up to 10 items; pending batches merge and append to the queue — shipped in 1.3.0 (18)
 - [x] **Default save destination**: Match Source / Photos / Files; auto-save to Photos; Files uses the system’s remembered folder — shipped in 1.4.0 (19)
 - [x] **HDR policy**: detect HDR10 / HLG / Dolby Vision and warn before SDR re-encode; Strip Metadata Only preserves the original — shipped in 1.5.0 (20)
-- [ ] HDR warning in Library Cleaner + Shortcuts (follow-up)
+- [x] HDR warning in Library Cleaner + Shortcuts (follow-up) — shipped in 1.8.0 (24)
 - [ ] **de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
 - [ ] Per-locale screenshot snapshots so truncation is caught before shipping
 - [x] **In-app language picker** (About → Language) writes `AppleLanguages`; system per-app language stays in sync — shipped in 1.6.0 (22)

@@ -338,3 +338,7 @@
 "System follows your device language. A change applies after you reopen the app." = "跟随系统会使用设备语言。重新打开 App 后生效。";
 "Less than 1 min left" = "剩余不到 1 分钟";
 "About %lld min left" = "剩余约 %lld 分钟";
+"HDR video selected" = "已选择 HDR 视频";
+"Minamise Anyway" = "仍然压缩";
+"Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR." = "图库清理会重新编码为 SDR，因此 HDR 会丢失。若要保留 HDR，请使用主 App 的“仅移除元数据”。";
+"HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "HDR 源（%@）。重新编码会将其转为 SDR。选择“仅移除元数据”以保留 HDR。";

@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreMedia
 import CoreVideo
 import Foundation
@@ -58,6 +59,16 @@ enum HDRDetector {
         }
 
         return nil
+    }
+
+    /// Inspect a local media file's first video track.
+    static func kind(forMediaAt url: URL) async -> HDRKind? {
+        let asset = AVURLAsset(url: url)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let formats = try? await track.load(.formatDescriptions) else {
+            return nil
+        }
+        return kind(for: formats)
     }
 
     static func fourCC(_ value: String) -> FourCharCode {

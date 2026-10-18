@@ -39,7 +39,25 @@ struct MinamiseFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
-        let output = try await encode()
+        let source = try await stagedSource()
+        defer { try? FileManager.default.removeItem(at: source) }
+        let mediaType = try detectedMediaType(for: source)
+        let profile = try resolvedProfile(for: mediaType)
+
+        if !profile.id.isStripOnly,
+           mediaType == .video,
+           let hdr = await HDRDetector.kind(forMediaAt: source) {
+            let note = String(
+                format: String(localized: "HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR."),
+                hdr.displayName
+            )
+            try await requestConfirmation(
+                actionName: .continue,
+                dialog: IntentDialog(stringLiteral: note)
+            )
+        }
+
+        let output = try await encode(source: source, mediaType: mediaType, profile: profile)
         let base = URL(fileURLWithPath: file.filename)
             .deletingPathExtension()
             .lastPathComponent
@@ -55,8 +73,13 @@ struct MinamiseFileIntent: AppIntent {
     func encode() async throws -> URL {
         let source = try await stagedSource()
         defer { try? FileManager.default.removeItem(at: source) }
-
         let mediaType = try detectedMediaType(for: source)
+        let profile = try resolvedProfile(for: mediaType)
+        return try await encode(source: source, mediaType: mediaType, profile: profile)
+    }
+
+    /// Preset, strip, and trim resolved to an engine profile.
+    private func resolvedProfile(for mediaType: EncodingProfile.MediaType) throws -> EncodingProfile {
         var profile = try MinamisePresetResolver.profile(
             for: preset,
             mediaType: mediaType,
@@ -70,7 +93,14 @@ struct MinamiseFileIntent: AppIntent {
         }
         profile.trimStart = start
         profile.trimEnd = end
+        return profile
+    }
 
+    private func encode(
+        source: URL,
+        mediaType: EncodingProfile.MediaType,
+        profile: EncodingProfile
+    ) async throws -> URL {
         let forcedExtension: String? = {
             guard profile.id == .stripMetadataOnly, mediaType == .image else { return nil }
             return MediaImporter.MediaTypeDetector.stripOnlyImageExtension(for: source)

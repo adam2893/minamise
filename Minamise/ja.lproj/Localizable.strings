@@ -338,3 +338,7 @@
 "System follows your device language. A change applies after you reopen the app." = "システムはデバイスの言語に従います。アプリを再起動すると変更が適用されます。";
 "Less than 1 min left" = "残り 1 分未満";
 "About %lld min left" = "残り約 %lld 分";
+"HDR video selected" = "HDR ビデオが選択されています";
+"Minamise Anyway" = "このまま圧縮";
+"Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR." = "ライブラリクリーナーは SDR に再エンコードするため、HDR は失われます。HDR を保つにはメインアプリの「メタデータのみ削除」を使ってください。";
+"HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "HDR ソース（%@）。再エンコードすると SDR になります。HDR を保持するには「メタデータのみ削除」を選んでください。";

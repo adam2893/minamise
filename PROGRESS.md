@@ -8,11 +8,11 @@
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **99** unit tests (`MinamiseTests`) |
-| Marketing version | **1.7.0** (`project.yml`) |
-| Latest TestFlight | **1.7.0 (23)** |
+| Marketing version | **1.8.0** (`project.yml`) |
+| Latest TestFlight | **1.8.0 (24)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **ETA + completion notification** (long encodes) |
+| Next major feature | **Savings summary Gauge** (roadmap polish) |
 
 ---
 
@@ -35,6 +35,7 @@
 | **HDR (1.5)** | Format-description detection; profile warning; strip-only path preserves HDR. |
 | **Language (1.6)** | About → Language writes `AppleLanguages`; applies on next launch; Settings stays in sync. |
 | **ETA + notice (1.7)** | Wall-clock ETA + encoder speed in the action bar; local completion banner when the app is in the background. |
+| **HDR warnings (1.8)** | Library checks selected videos before encoding; Shortcut asks for confirmation; both explain SDR flattening. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -77,6 +78,7 @@
 | **1.5.0** | HDR10 / HLG / Dolby Vision detection and SDR-flattening warning; strip-only preserves HDR |
 | **1.6.0** | In-app language picker for all nine localizations; system per-app language remains authoritative |
 | **1.7.0** | ETA + speed during encodes; local completion notification for background finishes |
+| **1.8.0** | HDR warnings in Library Cleaner (pre-encode) and Shortcuts (confirmation dialog) |
 
 ### Notable fixes (lifetime)
 

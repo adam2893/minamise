@@ -338,3 +338,7 @@
 "System follows your device language. A change applies after you reopen the app." = "Sistem mengikuti bahasa perangkat. Perubahan berlaku setelah aplikasi dibuka ulang.";
 "Less than 1 min left" = "Kurang dari 1 mnt lagi";
 "About %lld min left" = "Sekitar %lld mnt lagi";
+"HDR video selected" = "Video HDR dipilih";
+"Minamise Anyway" = "Minimalkan Saja";
+"Library Cleaner re-encodes to SDR, so HDR will be lost. Use the main app’s Strip Metadata Only to keep HDR." = "Pembersih Perpustakaan mengenkode ulang ke SDR, jadi HDR akan hilang. Gunakan Hapus Metadata Saja di app utama untuk mempertahankan HDR.";
+"HDR source (%@). Re-encoding flattens it to SDR. Choose Strip Metadata Only to preserve HDR." = "Sumber HDR (%@). Pengodean ulang meratakan ke SDR. Pilih Hapus Metadata Saja untuk mempertahankan HDR.";
