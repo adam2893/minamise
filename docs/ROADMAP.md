@@ -37,7 +37,7 @@ and record thermal state — simulator numbers are not useful.
 - [ ] HDR warning in Library Cleaner + Shortcuts (follow-up)
 - [ ] **de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
 - [ ] Per-locale screenshot snapshots so truncation is caught before shipping
-- [x] **In-app language picker** (About → Language) writes `AppleLanguages`; system per-app language stays in sync — shipped in 1.6.0 (21)
+- [x] **In-app language picker** (About → Language) writes `AppleLanguages`; system per-app language stays in sync — shipped in 1.6.0 (22)
 
 ## UI polish — native, no custom chrome
 

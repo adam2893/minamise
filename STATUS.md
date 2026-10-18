@@ -20,7 +20,7 @@
 | **1.3.0** | Earlier TestFlight build 18 (multi-item share) |
 | **1.4.0** | Earlier TestFlight build 19 (save destination) |
 | **1.5.0** | Earlier TestFlight build 20 (HDR warning) |
-| **1.6.0** | **On TestFlight** — build **21** (in-app language picker) |
+| **1.6.0** | **On TestFlight** — build **22** (in-app language picker) |
 | Local marketing version in `project.yml` | `1.6.0` |
 | Unit tests | **95** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
@@ -65,7 +65,7 @@
 | 1.3.0 | 18 | Earlier TestFlight | Share extension imports up to 10 items; queued/merged |
 | 1.4.0 | 19 | Earlier TestFlight | Save destination: Match Source / Photos / Files |
 | 1.5.0 | 20 | Earlier TestFlight | HDR10 / HLG / Dolby Vision detection + flattening warning |
-| 1.6.0 | **21** | TestFlight | In-app language picker (system per-app language stays in sync) |
+| 1.6.0 | **22** | TestFlight | In-app language picker (system per-app language stays in sync) |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 

@@ -9,7 +9,7 @@
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
 | Tests | **95** unit tests (`MinamiseTests`) |
 | Marketing version | **1.6.0** (`project.yml`) |
-| Latest TestFlight | **1.6.0 (21)** |
+| Latest TestFlight | **1.6.0 (22)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
 | Next major feature | **ETA + completion notification** (long encodes) |
