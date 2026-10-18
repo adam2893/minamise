@@ -3,6 +3,8 @@ import Foundation
 /// Persistent savings tracker — counts total bytes saved and files processed
 /// across all sessions via `@AppStorage` / UserDefaults.
 struct SavingsTracker {
+    static let didChange = Notification.Name("MinamiseSavingsDidChange")
+
     private enum Keys {
         static let totalSavedBytes = "minamise.totalSavedBytes"
         static let totalFiles = "minamise.totalFiles"
@@ -31,6 +33,7 @@ struct SavingsTracker {
         defaults.set(currentSaved + saved, forKey: Keys.totalSavedBytes)
         defaults.set(currentFiles + 1, forKey: Keys.totalFiles)
         defaults.set(currentInput + inputBytes, forKey: Keys.totalInputBytes)
+        NotificationCenter.default.post(name: didChange, object: nil)
     }
 
     /// Reset all counters (for testing or user reset).
@@ -39,6 +42,7 @@ struct SavingsTracker {
         defaults.removeObject(forKey: Keys.totalSavedBytes)
         defaults.removeObject(forKey: Keys.totalFiles)
         defaults.removeObject(forKey: Keys.totalInputBytes)
+        NotificationCenter.default.post(name: didChange, object: nil)
     }
 
     /// Human-readable summary for the dashboard.

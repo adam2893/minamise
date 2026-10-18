@@ -133,6 +133,7 @@ final class MinamiseViewModel {
     // MARK: Private
 
     private var encodeTask: Task<Void, Never>?
+    @ObservationIgnored private var savingsObserver: Task<Void, Never>?
     private var activeEngine: (any MediaEncoderProtocol)?
     private let encodeLifecycle = EncodeLifecycle()
     var durationSeconds: Double?
@@ -140,10 +141,21 @@ final class MinamiseViewModel {
 
     init() {
         loadBatchPresets()
+        observeSavings()
         // Housekeeping touches the filesystem; keep launch responsive.
         Task.detached(priority: .utility) {
             MediaImporter.cleanupStaleFiles()
             SharedImport.cleanupInbox()
+        }
+    }
+
+    private func observeSavings() {
+        savingsObserver = Task { @MainActor [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: SavingsTracker.didChange) {
+                guard let self else { return }
+                self.totalSavedDisplay = SavingsTracker.savedDisplay
+                self.totalFilesDisplay = SavingsTracker.totalFiles
+            }
         }
     }
 

@@ -24,6 +24,13 @@ final class LibraryCleanerViewModel {
         self.scanner = scanner
         self.authorizer = authorizer
         self.authStatus = authorizer.status
+
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-UI_TEST_LIBRARY_PHOTOS_ONLY") {
+            settings.minVideoSizeMB = 1000
+            settings.minPhotoSizeMB = 1
+        }
+        #endif
     }
 
     var canScan: Bool {
@@ -72,7 +79,7 @@ final class LibraryCleanerViewModel {
         guard !isScanning else { return }
         refreshAuthStatus()
         guard PhotoLibraryAuth.canScan(authStatus) else {
-            errorMessage = "Photos access is required to scan your library."
+            errorMessage = String(localized: "Photos access is required to scan your library.")
             return
         }
 
@@ -90,9 +97,9 @@ final class LibraryCleanerViewModel {
             // Keep the previous results when a scan is cancelled.
         } catch LibraryScanError.notAuthorized {
             authStatus = authorizer.status
-            errorMessage = "Photos access is required to scan your library."
+            errorMessage = String(localized: "Photos access is required to scan your library.")
         } catch {
-            errorMessage = "Couldn't scan the library: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't scan the library: \(error.localizedDescription)")
         }
     }
 

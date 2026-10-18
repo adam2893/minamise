@@ -11,17 +11,21 @@ and record thermal state — simulator numbers are not useful.
 
 ## Now — 1.1 Library Cleaner
 
-- [ ] Photos auth (full / limited) and system picker fallback
-- [ ] Fast resource scan with size estimates (see PhotoLibraryProbe spike)
-- [ ] Candidate list: large / inefficient items, select + review
-- [ ] Encode selected items with existing engines; save **new** assets
-- [ ] Optional delete originals — default off, explicit confirmation
-- [ ] Foreground queue + cancel; no silent full-library rewrite
+- [x] Photos auth (full / limited) and system picker fallback
+- [x] Fast resource scan with size estimates (see PhotoLibraryProbe spike)
+- [x] Candidate list: large / inefficient items, select + review
+- [x] Encode selected items with existing engines; save **new** assets
+- [x] Optional delete originals — default off, explicit confirmation
+- [x] Foreground queue + cancel; no silent full-library rewrite
 - [x] Scanner heuristics, candidate model, auth + scan view model
-- [x] Library tab UI shell (auth, scan, filters, candidate list, selection) — DEBUG-only entry for now
+- [x] Library tab UI (auth, scan, filters, candidate list, selection) — enabled in Release
 - [x] Limited-library picker (Select More Photos…)
 - [x] Staging + save-new-assets (balanced HEVC/HEIC, originals untouched)
 - [x] Opt-in delete originals with confirmation dialog
+- [x] Localized in all 8 app locales; singular/plural item count
+- [ ] Device QA: video save, delete originals, limited-library picker
+- [ ] Ship 1.1.0 to TestFlight
+- [ ] Review-safe resource size: adopt `PHAssetResource.dataSize` when the iOS 27 SDK is available; current fast scan keeps the existing KVC probe (already present in 1.0)
 
 ## Next — small, high leverage
 
@@ -39,9 +43,9 @@ and record thermal state — simulator numbers are not useful.
 The rule stays: standard SwiftUI components, semantic colors, system font. "Nicer" comes from
 hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom tab bar.
 
-- [ ] **Sticky bottom action bar** (`.safeAreaInset`) with Start/Cancel + compact progress
-- [ ] **Media thumbnails** in source + queue rows (ImageIO / AVAssetImageGenerator + cache)
-- [ ] **Progressive disclosure**: move Destination, Target Size, Multi-Output, Presets, Advanced into an Options screen
+- [x] **Sticky bottom action bar** (`.safeAreaInset`) with Start/Cancel + compact progress
+- [x] **Media thumbnails** in source + queue rows (ImageIO / AVAssetImageGenerator + cache)
+- [x] **Progressive disclosure**: move Destination, Target Size, Multi-Output, Presets, Advanced into an Options screen
 - [ ] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows
 - [ ] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
 - [ ] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta

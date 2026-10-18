@@ -35,6 +35,8 @@
 	<false/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Minamise saves minamised videos and images directly to your Photo Library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Minamise scans your Photos library on-device to find large videos and photos you can minamise. Nothing is uploaded.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>

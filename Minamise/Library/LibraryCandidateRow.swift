@@ -40,15 +40,13 @@ struct LibraryCandidateRow: View {
         if let duration = candidate.duration, duration > 0 {
             parts.append(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))
         }
-        let low = Int(candidate.estimatedSavingsFraction.lowerBound * 100)
-        let high = Int(candidate.estimatedSavingsFraction.upperBound * 100)
-        parts.append("~\(low)–\(high)% smaller")
         return parts.joined(separator: " · ")
     }
 
     private var accessibilityText: String {
         let name = candidate.displayName ?? candidate.mediaType.displayName
         let size = ByteCountFormatter.string(fromByteCount: candidate.fileSize, countStyle: .file)
-        return "\(name), \(size), \(isSelected ? "selected" : "not selected")"
+        let selection = isSelected ? String(localized: "selected") : String(localized: "not selected")
+        return "\(name), \(size), \(selection)"
     }
 }

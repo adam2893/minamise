@@ -20,11 +20,11 @@ enum LibraryEncodeError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
-        case .assetMissing: return "The photo could not be found."
-        case .resourceMissing: return "No original resource is available for this item."
-        case .encodeFailed(let message): return message ?? "Encoding failed."
-        case .photosSaveFailed: return "The result could not be saved to Photos."
-        case .photosDeleteFailed: return "The original could not be deleted."
+        case .assetMissing: return String(localized: "The photo could not be found.")
+        case .resourceMissing: return String(localized: "No original resource is available for this item.")
+        case .encodeFailed(let message): return message ?? String(localized: "Encoding failed.")
+        case .photosSaveFailed: return String(localized: "The result could not be saved to Photos.")
+        case .photosDeleteFailed: return String(localized: "The original could not be deleted.")
         }
     }
 }
@@ -122,7 +122,7 @@ final class LibraryEncodeCoordinator {
                     do {
                         try await deleteOriginal(identifier: candidate.assetIdentifier)
                     } catch {
-                        warning = "Saved, but couldn't delete the original: \(error.localizedDescription)"
+                        warning = String(localized: "Saved, but couldn't delete the original: \(error.localizedDescription)")
                     }
                 }
 

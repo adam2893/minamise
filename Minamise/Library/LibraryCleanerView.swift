@@ -48,7 +48,11 @@ struct LibraryCleanerView: View {
             viewModel.refreshAuthStatus()
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-UI_TEST_LIBRARY_SCAN") {
-                await viewModel.scan()
+                if viewModel.authStatus == .notDetermined {
+                    await viewModel.requestAccess()
+                } else {
+                    await viewModel.scan()
+                }
             }
             #endif
         }
@@ -127,6 +131,21 @@ struct LibraryCleanerView: View {
                 }
             }
 
+            if !coordinator.results.isEmpty, !coordinator.isEncoding {
+                Section("Results") {
+                    Text("\(coordinator.completedCount) saved · \(coordinator.failedCount) failed")
+                        .font(.footnote)
+
+                    ForEach(coordinator.results) { result in
+                        if let error = result.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
+                    }
+                }
+            }
+
             if viewModel.isScanning, viewModel.candidates.isEmpty {
                 Section {
                     HStack(spacing: 10) {
@@ -163,9 +182,11 @@ struct LibraryCleanerView: View {
                     }
                 } header: {
                     HStack {
-                        Text("\(viewModel.candidates.count) items")
+                        Text(itemCountText(viewModel.candidates.count))
                         Spacer()
-                        Button(viewModel.allSelected ? "Deselect All" : "Select All") {
+                        Button(viewModel.allSelected
+                            ? String(localized: "Deselect All")
+                            : String(localized: "Select All")) {
                             if viewModel.allSelected {
                                 viewModel.deselectAll()
                             } else {
@@ -175,21 +196,6 @@ struct LibraryCleanerView: View {
                         .disabled(coordinator.isEncoding)
                         .font(.caption)
                         .textCase(nil)
-                    }
-                }
-            }
-
-            if !coordinator.results.isEmpty, !coordinator.isEncoding {
-                Section("Results") {
-                    Text("\(coordinator.completedCount) saved · \(coordinator.failedCount) failed")
-                        .font(.footnote)
-
-                    ForEach(coordinator.results) { result in
-                        if let error = result.errorMessage {
-                            Label(error, systemImage: "exclamationmark.triangle")
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
                     }
                 }
             }
@@ -215,7 +221,7 @@ struct LibraryCleanerView: View {
     private var summaryRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("\(viewModel.candidates.count) items")
+                Text(itemCountText(viewModel.candidates.count))
                     .font(.headline)
                 Spacer()
                 Text(byteText(viewModel.totalBytes))
@@ -298,6 +304,10 @@ struct LibraryCleanerView: View {
                 viewModel.deselectAll()
             }
         }
+    }
+
+    private func itemCountText(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 item") : String(localized: "\(count) items")
     }
 
     private func byteText(_ bytes: Int64) -> String {
