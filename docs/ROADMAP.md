@@ -17,6 +17,8 @@ and record thermal state — simulator numbers are not useful.
 - [ ] Encode selected items with existing engines; save **new** assets
 - [ ] Optional delete originals — default off, explicit confirmation
 - [ ] Foreground queue + cancel; no silent full-library rewrite
+- [x] Scanner heuristics, candidate model, auth + scan view model
+- [ ] Library tab UI, limited-library picker, staging, save-new-assets
 
 ## Next — small, high leverage
 
@@ -77,7 +79,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [ ] `ci.yml`: run the 66 unit tests on push/PR (currently only the manual TestFlight job)
+- [ ] `ci.yml`: run the 71 unit tests on push/PR (currently only the manual TestFlight job)
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
