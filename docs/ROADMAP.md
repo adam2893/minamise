@@ -86,7 +86,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [ ] `ci.yml`: run the 83 unit tests on push/PR (currently only the manual TestFlight job)
+- [x] `ci.yml`: run the 83 unit tests on push/PR
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target

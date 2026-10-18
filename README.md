@@ -28,6 +28,7 @@ Full detail: **[STATUS.md](STATUS.md)** · Engineering: **[PROGRESS.md](PROGRESS
 - **ImageIO** — JPEG / PNG / HEIC / RAW  
 - Share extension + App Group  
 - fastlane + GitHub Actions (Xcode 26) → TestFlight  
+- Unit tests on push/PR via `.github/workflows/ci.yml`  
 
 ---
 
