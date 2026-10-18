@@ -134,15 +134,7 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            Menu("Appearance", systemImage: "circle.lefthalf.filled") {
-                Picker("Appearance", selection: $appearanceMode) {
-                    ForEach(AppearanceMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-            }
-
+        ToolbarItem(placement: .topBarTrailing) {
             NavigationLink {
                 AboutView()
             } label: {

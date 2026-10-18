@@ -5,6 +5,7 @@ struct AboutView: View {
     @State private var diagnosticsItem: IdentifiableURL?
     @State private var language = AppLanguage.stored()
     @State private var languageChanged = false
+    @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
 
     var body: some View {
         Form {
@@ -16,6 +17,17 @@ struct AboutView: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Minamise")
+            }
+
+            Section {
+                Picker("Appearance", selection: $appearanceMode) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.label).tag(mode)
+                    }
+                }
+                .pickerStyle(.menu)
+            } header: {
+                Text("Appearance")
             }
 
             Section {

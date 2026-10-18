@@ -50,7 +50,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [x] **Savings summary** as a `GroupBox` with a `Gauge` and `LabeledContent` rows — shipped in 1.9.0 (25)
 - [x] **Progress**: ETA + speed, `.monospacedDigit()`, `.contentTransition(.numericText())`
 - [x] **Queue rows**: swipe-to-delete, status symbols, per-row progress and size delta — shipped in 1.10.0 (26)
-- [ ] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About
+- [x] **Simplify the toolbar** to one menu (About + Appearance) or move Appearance into About — moved into About in 1.13.0 (29)
 - [x] **Before/After**: draggable knob with a symbol + a one-time hint; keep the material labels — shipped in 1.11.0 (27)
 - [ ] **Subtle motion** for queue/progress updates, respecting Reduce Motion
 - [x] **Empty states** with `ContentUnavailableView` where a section has nothing to show — shipped in 1.12.0 (28)
