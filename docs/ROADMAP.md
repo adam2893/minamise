@@ -36,7 +36,7 @@ and record thermal state — simulator numbers are not useful.
 - [x] **HDR policy**: detect HDR10 / HLG / Dolby Vision and warn before SDR re-encode; Strip Metadata Only preserves the original — shipped in 1.5.0 (20)
 - [x] HDR warning in Library Cleaner + Shortcuts (follow-up) — shipped in 1.8.0 (24)
 - [ ] **de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
-- [ ] Per-locale screenshot snapshots so truncation is caught before shipping
+- [x] Per-locale screenshot snapshots so truncation is caught before shipping — attached by `LocalizationSnapshotUITests` in 1.17.0 (33)
 - [x] **In-app language picker** (About → Language) writes `AppleLanguages`; system per-app language stays in sync — shipped in 1.6.0 (22)
 
 ## UI polish — native, no custom chrome
@@ -87,8 +87,8 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 
 ## Engineering
 
-- [x] `ci.yml`: run the 104 unit tests on push/PR
-- [ ] Localization key-coverage test + one snapshot per locale
+- [x] `ci.yml`: run the 107 unit tests on push/PR
+- [x] Localization key-coverage test + one snapshot per locale — shipped in 1.17.0 (33)
 - [x] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests — audited + XXXL smoke test in 1.16.0 (32)
 - [ ] Swift 6 language-mode readiness without raising the iOS 18 target
 - [ ] iOS 26 visual QA + refreshed App Store screenshots (system design is already inherited; no custom glass)

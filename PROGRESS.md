@@ -7,12 +7,12 @@
 | Field | Value |
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
-| Tests | **104** unit tests (`MinamiseTests`) |
-| Marketing version | **1.16.0** (`project.yml`) |
-| Latest TestFlight | **1.16.0 (32)** |
+| Tests | **107** unit tests (`MinamiseTests`) |
+| Marketing version | **1.17.0** (`project.yml`) |
+| Latest TestFlight | **1.17.0 (33)** |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
-| Next major feature | **Localization key-coverage test** |
+| Next major feature | **de/it/tr/ru locales** |
 
 ---
 
@@ -44,6 +44,7 @@
 | **Motion (1.14)** | `subtleAnimation` modifier: snappy transitions for queue/progress, disabled by Reduce Motion. |
 | **iPad (1.15)** | `readableWidth` keeps main forms at a 720 pt centered column. |
 | **Accessibility (1.16)** | `AccessibilityUITests`: XCUITest audit (filtered advisories) + Accessibility XXXL hittability check. |
+| **Localization (1.17)** | Key parity, non-empty values, printf-specifier parity; per-locale main-screen UI snapshots. |
 | **Vendor/** | LGPL FFmpegKit xcframeworks (not CocoaPods). |
 
 ### Video
@@ -95,6 +96,7 @@
 | **1.14.0** | Reduce Motion aware queue and progress transitions |
 | **1.15.0** | iPad readable-width column for main forms |
 | **1.16.0** | Accessibility UI audit and large-text smoke test |
+| **1.17.0** | Localization key/format parity tests and per-locale UI snapshots |
 
 ### Notable fixes (lifetime)
 

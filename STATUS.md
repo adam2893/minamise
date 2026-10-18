@@ -30,9 +30,10 @@
 | **1.13.0** | Earlier TestFlight build 29 (toolbar simplified; Appearance in About) |
 | **1.14.0** | Earlier TestFlight build 30 (Reduce Motion aware transitions) |
 | **1.15.0** | Earlier TestFlight build 31 (readable width on iPad) |
-| **1.16.0** | **On TestFlight** — build **32** (accessibility UI audit) |
-| Local marketing version in `project.yml` | `1.16.0` |
-| Unit tests | **104** passing (`MinamiseTests`) |
+| **1.16.0** | Earlier TestFlight build 32 (accessibility UI audit) |
+| **1.17.0** | **On TestFlight** — build **33** (localization coverage tests) |
+| Local marketing version in `project.yml` | `1.17.0` |
+| Unit tests | **107** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
 | CI unit tests | GitHub Actions `ci.yml` on push/PR (latest stable Xcode) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
@@ -85,7 +86,8 @@
 | 1.13.0 | 29 | Earlier TestFlight | Appearance moved into About; single-icon toolbar |
 | 1.14.0 | 30 | Earlier TestFlight | Subtle queue/progress motion that honours Reduce Motion |
 | 1.15.0 | 31 | Earlier TestFlight | Readable 720 pt form column on iPad |
-| 1.16.0 | **32** | TestFlight | XCUITest accessibility audit + Accessibility XXXL smoke test |
+| 1.16.0 | 32 | Earlier TestFlight | XCUITest accessibility audit + Accessibility XXXL smoke test |
+| 1.17.0 | **33** | TestFlight | Localization key-format parity tests + per-locale UI snapshots |
 
 CI always bumps **build** from latest TestFlight via `latest_testflight_build_number`.
 
@@ -96,8 +98,8 @@ CI always bumps **build** from latest TestFlight via `latest_testflight_build_nu
 ### Near term (after 1.0.0 decision)
 
 1. Monitor App Review for 1.0.0.  
-2. On **Ready for Sale**: release the 1.0 line, then submit **1.16.0** (or next version) with What’s New.  
-3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.16.0** (product call).
+2. On **Ready for Sale**: release the 1.0 line, then submit **1.17.0** (or next version) with What’s New.  
+3. If still *Waiting for Review* and fixes are critical for day one: reject binary and resubmit **1.17.0** (product call).
 
 ### 1.1 — Library Cleaner (headline)
 

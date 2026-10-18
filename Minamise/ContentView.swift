@@ -239,6 +239,7 @@ struct ContentView: View {
                     }
                     .buttonStyle(.bordered)
                     .disabled(viewModel.isEncoding)
+                    .accessibilityIdentifier("chooseFilesButton")
 
                     PhotosPicker(
                         viewModel.jobs.isEmpty
@@ -260,6 +261,7 @@ struct ContentView: View {
                     }
                     .buttonStyle(.bordered)
                     .disabled(viewModel.isEncoding)
+                    .accessibilityIdentifier("chooseFilesButton")
 
                     PhotosPicker(
                         viewModel.jobs.isEmpty
