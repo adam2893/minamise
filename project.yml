@@ -62,6 +62,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         NSPhotoLibraryAddUsageDescription: Minamise saves minamised videos and images directly to your Photo Library.
+        NSPhotoLibraryUsageDescription: Minamise scans your Photos library on-device to find large videos and photos you can minamise. Nothing is uploaded.
         # Standard HTTPS / OS crypto only — FFmpeg build has openssl disabled.
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
