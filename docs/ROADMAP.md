@@ -1,0 +1,73 @@
+# Minamise — Roadmap / TODO
+
+**Updated:** 18 Oct 2026  
+**Canonical status:** [STATUS.md](../STATUS.md) · **1.1 spec:** [SPEC_1.1_LIBRARY_CLEANER.md](SPEC_1.1_LIBRARY_CLEANER.md)
+
+Guiding rules: free, on-device, no accounts or analytics, native SwiftUI, iOS 17 target,
+vendor binaries stay LGPL-relinkable. Measure every performance item on a physical device
+and record thermal state — simulator numbers are not useful.
+
+---
+
+## Now — 1.1 Library Cleaner
+
+- [ ] Photos auth (full / limited) and system picker fallback
+- [ ] Fast resource scan with size estimates (see PhotoLibraryProbe spike)
+- [ ] Candidate list: large / inefficient items, select + review
+- [ ] Encode selected items with existing engines; save **new** assets
+- [ ] Optional delete originals — default off, explicit confirmation
+- [ ] Foreground queue + cancel; no silent full-library rewrite
+
+## Next — small, high leverage
+
+- [ ] **Shortcuts / App Intents**: "Minamise File" action with profile, destination, trim
+- [ ] **ETA + completion notification** for long encodes (local notification only)
+- [ ] **Share extension**: accept multiple items (raise activation rule from 1)
+- [ ] **Default save destination**: optional auto-save to Photos; remember last Files folder
+- [ ] **HDR policy**: detect HDR10 / Dolby Vision, preserve color metadata or warn before flattening
+- [ ] **Vietnamese + de/it/tr/ru** locales (one `.lproj` per target; no code change) + native review
+- [ ] Per-locale screenshot snapshots so truncation is caught before shipping
+
+## Performance backlog
+
+### AV1 (software)
+- [ ] Evaluate **SVT-AV1** — requires rebuilding Vendor xcframeworks (BSD license; still LGPL-safe)
+- [ ] Tune libaom: `-cpu-used`, `-tiles`, `-threads`, `-lag-in-frames`; expose a "Faster" option
+- [ ] Keep two-pass only for Target Size; one-pass CRF for normal use (already)
+- [ ] Hardware AV1 decode (`-hwaccel videotoolbox`) spike — decode only; iPhones have no AV1 encode
+
+### H.264 / HEVC (already VideoToolbox hardware)
+- [ ] **Audio passthrough**: copy compressed AAC instead of LPCM → AAC re-encode
+- [ ] **Smart passthrough**: if source codec/bitrate already meets the target, stream-copy instead of re-encode
+- [ ] Benchmark concurrency: overlap audio/image jobs with video; only run 2 video jobs if measured faster
+- [ ] Thermal-aware scheduling: reduce concurrency on `.serious` / `.critical`
+- [ ] Benchmark reader-side scaling vs current writer-side scaling
+- [ ] Consider `AVVideoAllowFrameReorderingKey = false` as an optional speed/quality trade
+- [ ] Drop `+faststart` for local outputs (relocate moov only on export if needed)
+
+### Audio / images / GIF
+- [ ] **Codec passthrough** for extract/convert when codec + container already match (AAC→M4A, MP3→MP3)
+- [ ] GIF: `stats_mode=diff`, lower fps / palette work only when needed; benchmark
+- [ ] RAW images: downsample during decode; avoid full-size intermediate buffers
+- [ ] Set `-threads 0` explicitly for software audio encoders
+
+## Engineering
+
+- [ ] `ci.yml`: run the 54 unit tests on push/PR (currently only the manual TestFlight job)
+- [ ] Localization key-coverage test + one snapshot per locale
+- [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
+- [ ] Swift 6 language-mode readiness without raising the iOS 17 target
+- [ ] Instruments signposts around decode / encode / mux; baseline table per codec + device
+
+## Not doing
+
+- Accounts, cloud processing, analytics SDKs, or a paywall
+- A custom design system (system components + Liquid Glass come free with the iOS 26 SDK)
+- A codec checklist for its own sake
+- Silent/unattended full-library rewrite
+
+## Vendor facts
+
+Current `Vendor/libavcodec` includes **libaom-av1, libvpx-vp9, libmp3lame, libopus, FLAC**.
+It does **not** include libsvtav1, x264, or x265. Rebuilding the xcframeworks takes ~60 minutes;
+see [Vendor/BUILD.md](../Vendor/BUILD.md).
