@@ -18,6 +18,7 @@ struct LibraryScanSettings: Codable, Equatable, Sendable {
     var downloadFromICloud = false
     var maxCandidates = 100
     var sortOrder: LibrarySortOrder = .largest
+    var deleteOriginalsAfterSaving = false
 
     var minVideoBytes: Int64 {
         Int64(max(0, minVideoSizeMB)) * 1_000_000

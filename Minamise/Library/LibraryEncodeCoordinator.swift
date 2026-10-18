@@ -16,6 +16,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
     case resourceMissing
     case encodeFailed(String?)
     case photosSaveFailed
+    case photosDeleteFailed
 
     var errorDescription: String? {
         switch self {
@@ -23,6 +24,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
         case .resourceMissing: return "No original resource is available for this item."
         case .encodeFailed(let message): return message ?? "Encoding failed."
         case .photosSaveFailed: return "The result could not be saved to Photos."
+        case .photosDeleteFailed: return "The original could not be deleted."
         }
     }
 }
@@ -115,12 +117,21 @@ final class LibraryEncodeCoordinator {
                     .attributesOfItem(atPath: output.path)[.size] as? NSNumber)?.int64Value ?? 0
                 SavingsTracker.record(inputBytes: candidate.fileSize, outputBytes: outputBytes)
 
+                var warning: String?
+                if settings.deleteOriginalsAfterSaving {
+                    do {
+                        try await deleteOriginal(identifier: candidate.assetIdentifier)
+                    } catch {
+                        warning = "Saved, but couldn't delete the original: \(error.localizedDescription)"
+                    }
+                }
+
                 results.append(
                     LibraryEncodeResult(
                         candidate: candidate,
                         newAssetIdentifier: newIdentifier,
                         outputBytes: outputBytes,
-                        errorMessage: nil
+                        errorMessage: warning
                     )
                 )
                 completedCount += 1
@@ -248,5 +259,22 @@ final class LibraryEncodeCoordinator {
         }
 
         return placeholder?.localIdentifier
+    }
+
+    private func deleteOriginal(identifier: String) async throws {
+        let fetch = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil)
+        guard let asset = fetch.firstObject else { return }
+
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.deleteAssets([asset] as NSArray)
+            } completionHandler: { success, error in
+                if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: error ?? LibraryEncodeError.photosDeleteFailed)
+                }
+            }
+        }
     }
 }

@@ -21,7 +21,7 @@ and record thermal state — simulator numbers are not useful.
 - [x] Library tab UI shell (auth, scan, filters, candidate list, selection) — DEBUG-only entry for now
 - [x] Limited-library picker (Select More Photos…)
 - [x] Staging + save-new-assets (balanced HEVC/HEIC, originals untouched)
-- [ ] Opt-in delete originals / replace flow with confirmation
+- [x] Opt-in delete originals with confirmation dialog
 
 ## Next — small, high leverage
 

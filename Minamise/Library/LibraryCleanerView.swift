@@ -6,6 +6,8 @@ import UIKit
 struct LibraryCleanerView: View {
     @State private var viewModel = LibraryCleanerViewModel()
     @State private var coordinator = LibraryEncodeCoordinator()
+    @State private var showDeleteConfirmation = false
+    @State private var pendingCandidates: [LibraryCandidate] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -54,6 +56,18 @@ struct LibraryCleanerView: View {
             if phase == .active {
                 viewModel.refreshAuthStatus()
             }
+        }
+        .confirmationDialog(
+            "Delete originals after saving?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Save and Delete Originals", role: .destructive) {
+                startEncoding(pendingCandidates)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("New files are saved to Photos first. The originals cannot be recovered.")
         }
     }
 
@@ -226,14 +240,19 @@ struct LibraryCleanerView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
+            if viewModel.settings.deleteOriginalsAfterSaving {
+                Label("Originals will be deleted", systemImage: "trash")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+            }
+
             Button {
                 let selected = viewModel.selectedCandidates
-                let settings = viewModel.settings
-                Task {
-                    await coordinator.start(candidates: selected, settings: settings)
-                    if coordinator.state != .cancelled {
-                        viewModel.deselectAll()
-                    }
+                if viewModel.settings.deleteOriginalsAfterSaving {
+                    pendingCandidates = selected
+                    showDeleteConfirmation = true
+                } else {
+                    startEncoding(selected)
                 }
             } label: {
                 Text("Minamise \(viewModel.selectedIDs.count)")
@@ -269,6 +288,16 @@ struct LibraryCleanerView: View {
         .padding(.vertical, 10)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    private func startEncoding(_ candidates: [LibraryCandidate]) {
+        guard !candidates.isEmpty else { return }
+        Task {
+            await coordinator.start(candidates: candidates, settings: viewModel.settings)
+            if coordinator.state != .cancelled {
+                viewModel.deselectAll()
+            }
+        }
     }
 
     private func byteText(_ bytes: Int64) -> String {

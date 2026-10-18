@@ -38,6 +38,16 @@ struct LibraryScanSettingsView: View {
                     Text("Newest first").tag(LibrarySortOrder.newest)
                 }
             }
+
+            Section("After Saving") {
+                Toggle(
+                    "Delete originals after saving",
+                    isOn: $viewModel.settings.deleteOriginalsAfterSaving
+                )
+                Text("New files are saved to Photos first. Deleted originals cannot be recovered.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .navigationTitle("Scan Settings")
         .navigationBarTitleDisplayMode(.inline)
