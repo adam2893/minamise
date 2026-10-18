@@ -321,3 +321,5 @@
 "Trim Start" = "修剪起点";
 "Trim End" = "修剪终点";
 "Trim end must be after trim start." = "终点必须晚于起点。";
+"%lld shared files ready" = "已准备好 %lld 个共享文件";
+"Couldn't import some shared files." = "无法导入部分共享文件。";

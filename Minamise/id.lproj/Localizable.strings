@@ -321,3 +321,5 @@
 "Trim Start" = "Mulai Potong";
 "Trim End" = "Akhir Potong";
 "Trim end must be after trim start." = "Akhir harus setelah awal.";
+"%lld shared files ready" = "%lld file yang dibagikan siap";
+"Couldn't import some shared files." = "Beberapa file yang dibagikan tidak dapat diimpor.";

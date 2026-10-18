@@ -321,3 +321,5 @@
 "Trim Start" = "เริ่มตัด";
 "Trim End" = "สิ้นสุดการตัด";
 "Trim end must be after trim start." = "จุดสิ้นสุดต้องอยู่หลังจุดเริ่มต้น";
+"%lld shared files ready" = "ไฟล์ที่แชร์ %lld รายการพร้อมแล้ว";
+"Couldn't import some shared files." = "ไม่สามารถนำเข้าไฟล์ที่แชร์บางไฟล์ได้";

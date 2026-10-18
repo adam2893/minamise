@@ -321,3 +321,5 @@
 "Trim Start" = "Inicio del recorte";
 "Trim End" = "Fin del recorte";
 "Trim end must be after trim start." = "El fin debe ser posterior al inicio.";
+"%lld shared files ready" = "%lld archivos compartidos listos";
+"Couldn't import some shared files." = "No se pudieron importar algunos archivos compartidos.";

@@ -133,6 +133,8 @@ final class MinamiseViewModel {
     // MARK: Private
 
     private var encodeTask: Task<Void, Never>?
+    private var isConsumingSharedImport = false
+    private var sharedImportPending = false
     @ObservationIgnored private var savingsObserver: Task<Void, Never>?
     private var activeEngine: (any MediaEncoderProtocol)?
     private let encodeLifecycle = EncodeLifecycle()
@@ -268,30 +270,73 @@ final class MinamiseViewModel {
     }
 
     func consumePendingSharedImportIfNeeded() async {
-        guard let pending = SharedImport.consumePending() else { return }
-        do {
-            let ext = pending.url.pathExtension.lowercased()
-            let looksLikePhotoLibrary =
-                ["mov", "mp4", "m4v", "heic", "heif", "jpg", "jpeg", "png", "dng", "tif", "tiff"]
-                .contains(ext)
-            sourceType = looksLikePhotoLibrary ? .photos : .files
-            let staged = try await MediaImporter.stage(pending.url)
-            try? FileManager.default.removeItem(at: pending.url)
-            let job = BatchJob(sourceURL: staged, displayName: pending.displayName)
-            if jobs.isEmpty {
-                replaceJobs(with: [job])
-            } else {
-                addJobs([job])
+        guard !isConsumingSharedImport else {
+            sharedImportPending = true
+            return
+        }
+        isConsumingSharedImport = true
+        defer {
+            isConsumingSharedImport = false
+            if sharedImportPending {
+                sharedImportPending = false
+                Task { await self.consumePendingSharedImportIfNeeded() }
             }
-            progress = .running(fraction: 0, message: String(localized: "Shared file ready"))
-            Task {
-                try? await Task.sleep(for: .seconds(1.2))
-                if progress.message == "Shared file ready" { progress = .idle }
+        }
+
+        await consumePendingSharedImportOnce()
+    }
+
+    private func consumePendingSharedImportOnce() async {
+        let pending = SharedImport.consumePendingItems()
+        guard !pending.isEmpty else { return }
+
+        let photoExtensions: Set<String> = [
+            "mov", "mp4", "m4v", "heic", "heif", "jpg", "jpeg", "png", "dng", "tif", "tiff",
+        ]
+        let allPhotos = pending.allSatisfy {
+            photoExtensions.contains($0.url.pathExtension.lowercased())
+        }
+        sourceType = allPhotos ? .photos : .files
+        errorMessage = nil
+
+        var stagedJobs: [BatchJob] = []
+        var failures = 0
+
+        for item in pending {
+            do {
+                let staged = try await MediaImporter.stage(item.url)
+                try? FileManager.default.removeItem(at: item.url)
+                stagedJobs.append(BatchJob(sourceURL: staged, displayName: item.displayName))
+            } catch {
+                failures += 1
+                try? FileManager.default.removeItem(at: item.url)
             }
-        } catch {
+        }
+
+        guard !stagedJobs.isEmpty else {
             errorMessage = String(localized: "Couldn't import shared file")
-                + ": \(error.localizedDescription)"
-            try? FileManager.default.removeItem(at: pending.url)
+            return
+        }
+
+        if jobs.isEmpty {
+            replaceJobs(with: stagedJobs)
+        } else {
+            addJobs(stagedJobs)
+        }
+
+        if failures > 0 {
+            errorMessage = String(localized: "Couldn't import some shared files.")
+        }
+
+        let readyMessage = stagedJobs.count == 1
+            ? String(localized: "Shared file ready")
+            : String(localized: "\(stagedJobs.count) shared files ready")
+        progress = .running(fraction: 0, message: readyMessage)
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            if progress.message == readyMessage {
+                progress = .idle
+            }
         }
     }
 

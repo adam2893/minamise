@@ -321,3 +321,5 @@
 "Trim Start" = "자르기 시작";
 "Trim End" = "자르기 끝";
 "Trim end must be after trim start." = "끝은 시작보다 뒤여야 합니다.";
+"%lld shared files ready" = "공유 파일 %lld개 준비됨";
+"Couldn't import some shared files." = "일부 공유 파일을 가져올 수 없습니다.";

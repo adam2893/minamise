@@ -3,9 +3,9 @@ import Foundation
 /// Shared container + handoff between the Share Extension and the main app.
 ///
 /// Flow:
-/// 1. Share Extension copies shared media into the App Group `inbox/`.
-/// 2. Extension writes `pending-import.json` and opens `minamise://import`.
-/// 3. Main app reads the pending file, stages it into Documents, clears pending.
+/// 1. Share Extension copies one or more shared media files into the App Group inbox.
+/// 2. Extension writes pending-import.json (an array) and opens minamise://import.
+/// 3. Main app reads all pending files, stages them into Documents, clears pending.
 enum SharedImport {
 
     /// Must match entitlements on both targets.
@@ -47,35 +47,79 @@ enum SharedImport {
         var createdAt: Date
     }
 
-    /// Write a pending import record after copying into the inbox.
-    static func writePending(fileName: String, displayName: String?) throws {
+    private struct PendingManifest: Codable {
+        var items: [PendingItem]
+    }
+
+    /// Write all pending items in one atomic manifest write.
+    static func writePending(items: [PendingItem]) throws {
+        guard !items.isEmpty else { return }
         guard let url = pendingManifestURL else {
             throw SharedImportError.noAppGroup
         }
+        var merged = items
+        if let existing = try? Data(contentsOf: url),
+           let previous = try? pendingItems(from: existing) {
+            merged = previous + items
+        }
+        let data = try pendingData(items: merged)
+        try data.write(to: url, options: .atomic)
+    }
+
+    /// Pure manifest encoder (unit-testable without an App Group).
+    static func pendingData(items: [PendingItem]) throws -> Data {
+        try JSONEncoder().encode(PendingManifest(items: items))
+    }
+
+    /// Pure manifest decoder with legacy single-item fallback.
+    static func pendingItems(from data: Data) throws -> [PendingItem] {
+        if let manifest = try? JSONDecoder().decode(PendingManifest.self, from: data) {
+            return manifest.items
+        }
+        if let item = try? JSONDecoder().decode(PendingItem.self, from: data) {
+            return [item]
+        }
+        throw SharedImportError.invalidManifest
+    }
+
+    /// Single-item convenience used by older call sites and tests.
+    static func writePending(fileName: String, displayName: String?) throws {
         let item = PendingItem(
             fileName: fileName,
             displayName: displayName,
             createdAt: Date()
         )
-        let data = try JSONEncoder().encode(item)
-        try data.write(to: url, options: .atomic)
+        try writePending(items: [item])
     }
 
-    /// Read and clear the pending import, returning the inbox file URL if present.
-    static func consumePending() -> (url: URL, displayName: String?)? {
+    /// Read and clear the pending import, returning every inbox file that still exists.
+    static func consumePendingItems() -> [(url: URL, displayName: String?)] {
         guard let manifestURL = pendingManifestURL,
               let inbox = inboxURL,
-              let data = try? Data(contentsOf: manifestURL),
-              let item = try? JSONDecoder().decode(PendingItem.self, from: data)
-        else { return nil }
+              let data = try? Data(contentsOf: manifestURL)
+        else { return [] }
 
-        let fileURL = inbox.appendingPathComponent(item.fileName)
+        let items: [PendingItem]
+        do {
+            items = try pendingItems(from: data)
+        } catch {
+            try? FileManager.default.removeItem(at: manifestURL)
+            return []
+        }
+
         try? FileManager.default.removeItem(at: manifestURL)
 
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            return nil
+        return items.compactMap { item in
+            let fileName = (item.fileName as NSString).lastPathComponent
+            let fileURL = inbox.appendingPathComponent(fileName)
+            guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
+            return (fileURL, item.displayName)
         }
-        return (fileURL, item.displayName)
+    }
+
+    /// Backwards-compatible single-item read.
+    static func consumePending() -> (url: URL, displayName: String?)? {
+        consumePendingItems().first
     }
 
     /// Copy an external file into the shared inbox. Returns the inbox file name.
@@ -116,7 +160,7 @@ enum SharedImport {
         return fileName
     }
 
-    /// Remove stale inbox files older than `maxAge` (default 24h).
+    /// Remove stale inbox files older than maxAge (default 24h).
     static func cleanupInbox(maxAge: TimeInterval = 86_400) {
         guard let inbox = inboxURL,
               let entries = try? FileManager.default.contentsOfDirectory(
@@ -137,4 +181,5 @@ enum SharedImport {
 
 enum SharedImportError: Error {
     case noAppGroup
+    case invalidManifest
 }

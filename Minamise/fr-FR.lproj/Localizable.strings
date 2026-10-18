@@ -321,3 +321,5 @@
 "Trim Start" = "Début du rognage";
 "Trim End" = "Fin du rognage";
 "Trim end must be after trim start." = "La fin doit être après le début.";
+"%lld shared files ready" = "%lld fichiers partagés prêts";
+"Couldn't import some shared files." = "Impossible d'importer certains fichiers partagés.";

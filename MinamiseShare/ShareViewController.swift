@@ -1,8 +1,8 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// Share Extension: accepts a single video / image / file from Photos or Files,
-/// copies it into the App Group inbox, then opens the main Minamise app.
+/// Share Extension: accepts one or more videos / images / files from Photos or Files,
+/// copies them into the App Group inbox, then opens the main Minamise app.
 ///
 /// Does **not** download from social URLs — only real media already on device.
 final class ShareViewController: UIViewController {
@@ -62,34 +62,53 @@ final class ShareViewController: UIViewController {
             return
         }
 
+        var pendingItems: [SharedImport.PendingItem] = []
+        var foundMedia = false
+
         for item in items {
             guard let providers = item.attachments else { continue }
             for provider in providers {
-                if let result = await loadMedia(from: provider) {
-                    do {
-                        let fileName = try await SharedImport.copyIntoInbox(
-                            from: result.url,
-                            preferredName: result.displayName
-                        )
-                        try? FileManager.default.removeItem(at: result.url)
+                guard let result = await loadMedia(from: provider) else { continue }
+                foundMedia = true
 
-                        try SharedImport.writePending(
+                do {
+                    let fileName = try await SharedImport.copyIntoInbox(
+                        from: result.url,
+                        preferredName: result.displayName
+                    )
+                    try? FileManager.default.removeItem(at: result.url)
+                    pendingItems.append(
+                        SharedImport.PendingItem(
                             fileName: fileName,
-                            displayName: result.displayName
+                            displayName: result.displayName,
+                            createdAt: Date()
                         )
-
-                        statusLabel.text = String(localized: "Opening Minamise…")
-                        openMainAppAndFinish()
-                        return
-                    } catch {
-                        await failAndClose(String(localized: "Couldn’t prepare the file") + ": \(error.localizedDescription)")
-                        return
-                    }
+                    )
+                } catch {
+                    // Keep the other files; one unreadable provider shouldn't discard the batch.
+                    try? FileManager.default.removeItem(at: result.url)
                 }
             }
         }
 
-        await failAndClose(String(localized: "Share a video or image file (from Photos or Files)."))
+        guard !pendingItems.isEmpty else {
+            await failAndClose(
+                foundMedia
+                    ? String(localized: "Couldn’t prepare the file")
+                    : String(localized: "Share a video or image file (from Photos or Files).")
+            )
+            return
+        }
+
+        do {
+            try SharedImport.writePending(items: pendingItems)
+            statusLabel.text = String(localized: "Opening Minamise…")
+            openMainAppAndFinish()
+        } catch {
+            await failAndClose(
+                String(localized: "Couldn’t prepare the file") + ": \(error.localizedDescription)"
+            )
+        }
     }
 
     private struct LoadedMedia {

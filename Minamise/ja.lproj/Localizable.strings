@@ -321,3 +321,5 @@
 "Trim Start" = "トリミング開始";
 "Trim End" = "トリミング終了";
 "Trim end must be after trim start." = "終了は開始より後にしてください。";
+"%lld shared files ready" = "%lld件の共有ファイルを準備しました";
+"Couldn't import some shared files." = "一部の共有ファイルを読み込めませんでした。";
