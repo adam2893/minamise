@@ -18,9 +18,9 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
 
         var displayName: String {
             switch self {
-            case .video: return "Video"
-            case .image: return "Image"
-            case .audio: return "Audio"
+            case .video: return String(localized: "Video")
+            case .image: return String(localized: "Image")
+            case .audio: return String(localized: "Audio")
             }
         }
     }
@@ -52,53 +52,53 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
 
         var displayName: String {
             switch self {
-            case .highEfficiency:    return "High Efficiency"
-            case .maxCompatibility:  return "Max Compatibility"
-            case .nextGenWeb:        return "Experimental (AV1)"
-            case .convertToGIF:      return "Make GIF"
-            case .convertToPNG:      return "Convert to PNG"
-            case .convertToJPEG:     return "Convert to JPEG"
-            case .convertToHEIC:     return "Convert to HEIC"
-            case .extractAudio:      return "Extract Audio (MP3)"
-            case .extractAudioAAC:   return "Extract Audio (M4A)"
-            case .extractAudioWAV:   return "Extract Audio (WAV)"
-            case .convertToOGG:      return "Convert to OGG (Opus)"
-            case .convertToFLAC:     return "Convert to FLAC"
-            case .convertToMP3:      return "Convert to MP3"
-            case .stripMetadataOnly: return "Strip Metadata Only"
+            case .highEfficiency:    return String(localized: "High Efficiency")
+            case .maxCompatibility:  return String(localized: "Max Compatibility")
+            case .nextGenWeb:        return String(localized: "Experimental (AV1)")
+            case .convertToGIF:      return String(localized: "Make GIF")
+            case .convertToPNG:      return String(localized: "Convert to PNG")
+            case .convertToJPEG:     return String(localized: "Convert to JPEG")
+            case .convertToHEIC:     return String(localized: "Convert to HEIC")
+            case .extractAudio:      return String(localized: "Extract Audio (MP3)")
+            case .extractAudioAAC:   return String(localized: "Extract Audio (M4A)")
+            case .extractAudioWAV:   return String(localized: "Extract Audio (WAV)")
+            case .convertToOGG:      return String(localized: "Convert to OGG (Opus)")
+            case .convertToFLAC:     return String(localized: "Convert to FLAC")
+            case .convertToMP3:      return String(localized: "Convert to MP3")
+            case .stripMetadataOnly: return String(localized: "Strip Metadata Only")
             }
         }
 
         var explanation: String {
             switch self {
             case .highEfficiency:
-                return "H.265 / HEVC via Apple VideoToolbox. Best size for modern devices."
+                return String(localized: "H.265 / HEVC via Apple VideoToolbox. Best size for modern devices.")
             case .maxCompatibility:
-                return "H.264 via Apple VideoToolbox. Plays on every device."
+                return String(localized: "H.264 via Apple VideoToolbox. Plays on every device.")
             case .nextGenWeb:
-                return "AV1 in MP4 via software encoding (libaom). Slow and battery-intensive."
+                return String(localized: "AV1 in MP4 via software encoding (libaom). Slow and battery-intensive.")
             case .convertToGIF:
-                return "High-quality animated GIF (up to 1080p, 256 colours). Best for short clips — files get large quickly."
+                return String(localized: "High-quality animated GIF (up to 1080p, 256 colours). Best for short clips — files get large quickly.")
             case .convertToPNG:
-                return "Lossless PNG. Best for screenshots and graphics."
+                return String(localized: "Lossless PNG. Best for screenshots and graphics.")
             case .convertToJPEG:
-                return "Universal JPEG. Smallest file, great for sharing."
+                return String(localized: "Universal JPEG. Smallest file, great for sharing.")
             case .convertToHEIC:
-                return "HEIC (HEVC still image). Smaller than JPEG, great quality."
+                return String(localized: "HEIC (HEVC still image). Smaller than JPEG, great quality.")
             case .extractAudio:
-                return "Strip video, keep audio as MP3."
+                return String(localized: "Strip video, keep audio as MP3.")
             case .extractAudioAAC:
-                return "Strip video, keep audio as AAC in M4A. Apple-native, smaller than MP3."
+                return String(localized: "Strip video, keep audio as AAC in M4A. Apple-native, smaller than MP3.")
             case .extractAudioWAV:
-                return "Strip video, keep audio as uncompressed WAV. Perfect quality, large file."
+                return String(localized: "Strip video, keep audio as uncompressed WAV. Perfect quality, large file.")
             case .convertToOGG:
-                return "Opus in OGG container."
+                return String(localized: "Opus in OGG container.")
             case .convertToFLAC:
-                return "Lossless FLAC. Perfect quality, larger file."
+                return String(localized: "Lossless FLAC. Perfect quality, larger file.")
             case .convertToMP3:
-                return "Universal MP3."
+                return String(localized: "Universal MP3.")
             case .stripMetadataOnly:
-                return "Remove location, EXIF, and container tags without re-encoding. Same format and quality; usually similar file size. Works on video, photos, and audio."
+                return String(localized: "Remove location, EXIF, and container tags. Video and audio are copied without re-encoding; photos are rewritten (RAW, TIFF and GIF become HEIC).")
             }
         }
 
@@ -137,11 +137,10 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
         }
 
         /// Whether this preset supports target-file-size mode.
+        /// GIF ignores it (the palette filter graph has no bitrate mode).
         var supportsTargetSize: Bool {
             switch self {
             case .highEfficiency, .maxCompatibility, .nextGenWeb:
-                return true
-            case .convertToGIF:
                 return true
             default:
                 return false
@@ -165,9 +164,17 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
     /// Target output file size in bytes (0 = no target, use CRF/quality).
     var targetFileSizeBytes: Int64 = 0
 
+    /// Duration of the source, when known. Used for target-size bitrate maths.
+    var sourceDurationSeconds: Double?
+
     /// Whether trim is active (both bounds set and non-zero).
     var isTrimmed: Bool {
         trimStart > 0 || trimEnd > 0
+    }
+
+    /// Trim end must be after trim start (0 means "to the end").
+    var hasValidTrim: Bool {
+        trimEnd == 0 || trimEnd > trimStart
     }
 
     static let presets: [EncodingProfile] = [
@@ -197,9 +204,9 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
 extension EncodingProfile.Kind {
     static func label(for fraction: Double) -> String {
         switch fraction {
-        case ..<0.33: return "Smallest File"
-        case 0.33..<0.66: return "Balanced"
-        default: return "Highest Quality"
+        case ..<0.33: return String(localized: "Smallest File")
+        case 0.33..<0.66: return String(localized: "Balanced")
+        default: return String(localized: "Highest Quality")
         }
     }
 

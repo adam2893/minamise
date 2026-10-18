@@ -6,7 +6,7 @@ struct PrivacyPolicyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Privacy Policy")
-                    .font(.title2.weight(.semibold))
+                    .font(.title2.bold())
                 Text("Effective 29 July 2026")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -62,14 +62,14 @@ struct PrivacyPolicyView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(.background)
         .navigationTitle("Privacy")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Helpers
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.headline)
@@ -77,14 +77,14 @@ struct PrivacyPolicyView: View {
         }
     }
 
-    private func paragraph(_ text: String) -> some View {
+    private func paragraph(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.body)
             .foregroundStyle(.primary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func bullet(_ text: String) -> some View {
+    private func bullet(_ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text("•")
             Text(text)

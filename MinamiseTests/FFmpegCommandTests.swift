@@ -116,4 +116,61 @@ final class FFmpegCommandTests: XCTestCase {
             )
         }
     }
+
+    func testAV1TargetSizeComputesBitrateFromDuration() {
+        var profile = EncodingProfile.preset(for: .nextGenWeb)
+        profile.targetFileSizeBytes = 10_000_000
+        profile.sourceDurationSeconds = 60
+
+        let commands = FFmpegEngine.commands(for: profile, source: source, destination: dest)
+        XCTAssertEqual(commands.count, 2)
+
+        let pass2 = commands[1]
+        guard let bitrateIndex = pass2.firstIndex(of: "-b:v") else {
+            return XCTFail("Missing -b:v in pass 2: \(pass2)")
+        }
+        XCTAssertEqual(pass2[bitrateIndex + 1], "1200000")
+        XCTAssertTrue(pass2.contains("-cpu-used"))
+        XCTAssertTrue(pass2.contains("-pass"))
+        XCTAssertEqual(pass2.last, dest.path)
+    }
+
+    func testAV1TargetSizeWithoutDurationFallsBackToCRF() {
+        var profile = EncodingProfile.preset(for: .nextGenWeb)
+        profile.targetFileSizeBytes = 10_000_000
+        profile.sourceDurationSeconds = nil
+
+        let commands = FFmpegEngine.commands(for: profile, source: source, destination: dest)
+        XCTAssertEqual(commands.count, 2)
+
+        let pass2 = commands[1]
+        guard let bitrateIndex = pass2.firstIndex(of: "-b:v") else {
+            return XCTFail("Missing -b:v in pass 2: \(pass2)")
+        }
+        XCTAssertEqual(pass2[bitrateIndex + 1], "0")
+        XCTAssertTrue(pass2.contains("-crf"))
+    }
+
+    func testStripOnlyNeverAddsScaleFilter() {
+        var profile = EncodingProfile.preset(for: .stripMetadataOnly)
+        profile.maxResolution = 720
+
+        for command in FFmpegEngine.commands(for: profile, source: source, destination: dest) {
+            XCTAssertFalse(command.contains("-vf"), "Stream copy must not filter: \(command)")
+        }
+    }
+
+    func testScaleFilterCapsLongestSide() {
+        var profile = EncodingProfile.preset(for: .nextGenWeb)
+        profile.maxResolution = 720
+
+        let command = FFmpegEngine.command(for: profile, source: source, destination: dest)
+        guard let filterIndex = command.firstIndex(of: "-vf") else {
+            return XCTFail("Missing -vf: \(command)")
+        }
+        let filter = command[filterIndex + 1]
+        XCTAssertTrue(filter.contains("min(iw,720)"))
+        XCTAssertTrue(filter.contains("min(ih,720)"))
+        XCTAssertFalse(filter.contains("scale=-2:720"))
+    }
 }

@@ -50,11 +50,11 @@ struct BatchJob: Identifiable, Equatable, Sendable {
 
     var statusLabel: String {
         switch status {
-        case .pending: return "Waiting"
-        case .running: return "Working…"
-        case .succeeded: return "Done"
-        case .failed: return "Failed"
-        case .cancelled: return "Cancelled"
+        case .pending: return String(localized: "Waiting")
+        case .running: return String(localized: "Working…")
+        case .succeeded: return String(localized: "Done")
+        case .failed: return String(localized: "Failed")
+        case .cancelled: return String(localized: "Cancelled")
         }
     }
 }

@@ -25,7 +25,7 @@ final class ShareViewController: UIViewController {
         view.addSubview(spinner)
 
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.text = "Preparing for Minamise…"
+        statusLabel.text = String(localized: "Preparing for Minamise…")
         statusLabel.textAlignment = .center
         statusLabel.numberOfLines = 0
         statusLabel.font = .preferredFont(forTextStyle: .body)
@@ -47,7 +47,7 @@ final class ShareViewController: UIViewController {
         // Check App Group availability first — gives a clear error instead of
         // a generic "couldn't prepare file" when the entitlement isn't provisioned.
         guard SharedImport.containerURL != nil else {
-            failAndClose(
+            await failAndClose(
                 "Minamise’s App Group isn’t configured yet.\n\n"
                 + "Set your Development Team in project.yml and register "
                 + "group.com.adamnewbold.minamise in the Apple Developer portal, "
@@ -58,7 +58,7 @@ final class ShareViewController: UIViewController {
         }
 
         guard let items = extensionContext?.inputItems as? [NSExtensionItem] else {
-            failAndClose("Nothing to share.")
+            await failAndClose(String(localized: "Nothing to share."))
             return
         }
 
@@ -67,7 +67,7 @@ final class ShareViewController: UIViewController {
             for provider in providers {
                 if let result = await loadMedia(from: provider) {
                     do {
-                        let fileName = try SharedImport.copyIntoInbox(
+                        let fileName = try await SharedImport.copyIntoInbox(
                             from: result.url,
                             preferredName: result.displayName
                         )
@@ -78,20 +78,18 @@ final class ShareViewController: UIViewController {
                             displayName: result.displayName
                         )
 
-                        await MainActor.run {
-                            statusLabel.text = "Opening Minamise…"
-                        }
+                        statusLabel.text = String(localized: "Opening Minamise…")
                         openMainAppAndFinish()
                         return
                     } catch {
-                        failAndClose("Couldn’t prepare the file: \(error.localizedDescription)")
+                        await failAndClose(String(localized: "Couldn’t prepare the file") + ": \(error.localizedDescription)")
                         return
                     }
                 }
             }
         }
 
-        failAndClose("Share a video or image file (from Photos or Files).")
+        await failAndClose(String(localized: "Share a video or image file (from Photos or Files)."))
     }
 
     private struct LoadedMedia {
@@ -190,24 +188,21 @@ final class ShareViewController: UIViewController {
         }
 
         // Fallback: finish extension; user can open Minamise manually — pending import waits.
-        statusLabel.text = "Ready. Open Minamise to continue."
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+        statusLabel.text = String(localized: "Ready. Open Minamise to continue.")
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
             self?.extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
         }
     }
 
-    private func failAndClose(_ message: String) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.statusLabel.text = message
-            self.spinner.stopAnimating()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
-                self?.extensionContext?.cancelRequest(
-                    withError: NSError(domain: "MinamiseShare", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: message,
-                    ])
-                )
-            }
-        }
+    private func failAndClose(_ message: String) async {
+        statusLabel.text = message
+        spinner.stopAnimating()
+        try? await Task.sleep(for: .seconds(3))
+        extensionContext?.cancelRequest(
+            withError: NSError(domain: "MinamiseShare", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: message,
+            ])
+        )
     }
 }

@@ -82,7 +82,7 @@ struct EncodingProgress: Sendable, Equatable {
         )
     }
 
-    static func succeeded(message: String = "Done ✓") -> EncodingProgress {
+    static func succeeded(message: String = String(localized: "Done ✓")) -> EncodingProgress {
         EncodingProgress(
             fraction: 1.0,
             timeSeconds: nil,
@@ -92,7 +92,7 @@ struct EncodingProgress: Sendable, Equatable {
         )
     }
 
-    static func cancelled(message: String = "Cancelled") -> EncodingProgress {
+    static func cancelled(message: String = String(localized: "Cancelled")) -> EncodingProgress {
         EncodingProgress(
             fraction: 0,
             timeSeconds: nil,
@@ -103,7 +103,9 @@ struct EncodingProgress: Sendable, Equatable {
     }
 
     static func failed(_ message: String) -> EncodingProgress {
-        let text = message.hasPrefix("Error:") ? message : "Error: \(message)"
+        let text = message.hasPrefix("Error:")
+            ? message
+            : String(localized: "Error") + ": " + message
         return EncodingProgress(
             fraction: 1.0,
             timeSeconds: nil,
@@ -111,40 +113,5 @@ struct EncodingProgress: Sendable, Equatable {
             message: text,
             phase: .failed
         )
-    }
-}
-
-/// Result of a completed encode (bytes + duration for UI / logging).
-struct EncodingResult: Sendable, Equatable {
-    let outputURL: URL
-    let bytesWritten: Int64
-    let durationSeconds: Double?
-
-    /// Build a result from a finished output file, if it exists.
-    static func make(outputURL: URL, durationSeconds: Double? = nil) -> EncodingResult? {
-        guard FileManager.default.fileExists(atPath: outputURL.path) else { return nil }
-        let bytes = (try? FileManager.default
-            .attributesOfItem(atPath: outputURL.path)[.size] as? NSNumber)?
-            .int64Value ?? 0
-        return EncodingResult(
-            outputURL: outputURL,
-            bytesWritten: bytes,
-            durationSeconds: durationSeconds
-        )
-    }
-}
-
-/// Structured encode failure for callers that prefer `Error` over stream phases.
-enum EncodingError: Error, Sendable, Equatable {
-    case cancelled
-    case failed(message: String)
-    case outputMissing
-
-    var localizedDescription: String {
-        switch self {
-        case .cancelled: return "Cancelled"
-        case .failed(let message): return message
-        case .outputMissing: return "Output file was not created"
-        }
     }
 }

@@ -4,7 +4,11 @@ import StoreKit
 /// Optional development support. All Minamise features remain free.
 struct SupportView: View {
 
-    @StateObject private var store = TipStore()
+    @State private var store = TipStore()
+
+    private func purchase(_ product: Product) {
+        Task { await store.purchase(product) }
+    }
 
     var body: some View {
         Form {
@@ -22,13 +26,13 @@ struct SupportView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else if store.products.isEmpty {
-                    Text(store.errorMessage ?? "Tips aren’t available on this device yet.")
+                    Text(store.errorMessage ?? String(localized: "Tips aren’t available on this device yet."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(store.products, id: \.id) { product in
                         Button {
-                            Task { await store.purchase(product) }
+                            purchase(product)
                         } label: {
                             HStack(spacing: 12) {
                                 // In-list branding. System payment sheet icon comes from

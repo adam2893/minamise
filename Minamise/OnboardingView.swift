@@ -3,6 +3,7 @@ import SwiftUI
 /// One-screen onboarding shown on first launch only.
 struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo: .largeTitle) private var iconSize = 64.0
 
     var body: some View {
         VStack(spacing: 24) {
@@ -10,7 +11,7 @@ struct OnboardingView: View {
 
             VStack(spacing: 12) {
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 64))
+                    .font(.system(size: iconSize))
                     .foregroundStyle(.tint)
 
                 Text("Minamise")
@@ -61,8 +62,8 @@ struct OnboardingView: View {
 
 private struct OnboardingStep: View {
     let icon: String
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 14) {

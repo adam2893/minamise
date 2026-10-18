@@ -15,25 +15,25 @@ enum Destination: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .general:   return "General"
-        case .imessage:  return "iMessage"
-        case .email:     return "Email"
-        case .instagram: return "Instagram"
-        case .discord:   return "Discord"
-        case .web:       return "Web / Embed"
-        case .original:  return "Keep Resolution"
+        case .general:   return String(localized: "General")
+        case .imessage:  return String(localized: "iMessage")
+        case .email:     return String(localized: "Email")
+        case .instagram: return String(localized: "Instagram")
+        case .discord:   return String(localized: "Discord")
+        case .web:       return String(localized: "Web / Embed")
+        case .original:  return String(localized: "Keep Resolution")
         }
     }
 
     var explanation: String {
         switch self {
-        case .general:   return "Balanced quality and size for everyday use."
-        case .imessage:  return "720p H.264 — small enough to send quickly."
-        case .email:     return "480p H.264 — fits most email attachment limits."
-        case .instagram: return "1080p H.264 — optimal for Instagram posts."
-        case .discord:   return "720p H.264 — stays under Discord's 25 MB limit."
-        case .web:       return "720p H.264 with faststart — ready to embed."
-        case .original:  return "No resolution change — compress at source size."
+        case .general:   return String(localized: "Balanced quality and size for everyday use.")
+        case .imessage:  return String(localized: "720p H.264 — small enough to send quickly.")
+        case .email:     return String(localized: "480p H.264 — fits most email attachment limits.")
+        case .instagram: return String(localized: "1080p H.264 — optimal for Instagram posts.")
+        case .discord:   return String(localized: "720p H.264 — stays under Discord's 25 MB limit.")
+        case .web:       return String(localized: "720p H.264 with faststart — ready to embed.")
+        case .original:  return String(localized: "No resolution change — compress at source size.")
         }
     }
 
@@ -72,11 +72,4 @@ enum Destination: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Whether this destination applies to the given media type.
-    func applies(to type: EncodingProfile.MediaType) -> Bool {
-        switch self {
-        case .general, .original: return true
-        case .imessage, .email, .instagram, .discord, .web: return type == .video
-        }
-    }
 }

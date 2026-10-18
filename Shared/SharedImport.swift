@@ -79,7 +79,14 @@ enum SharedImport {
     }
 
     /// Copy an external file into the shared inbox. Returns the inbox file name.
-    static func copyIntoInbox(from source: URL, preferredName: String?) throws -> String {
+    /// Copies off the caller's executor: shared videos can be large.
+    static func copyIntoInbox(from source: URL, preferredName: String?) async throws -> String {
+        try await Task.detached(priority: .userInitiated) {
+            try copyIntoInboxSynchronously(from: source, preferredName: preferredName)
+        }.value
+    }
+
+    private static func copyIntoInboxSynchronously(from source: URL, preferredName: String?) throws -> String {
         guard let inbox = inboxURL else { throw SharedImportError.noAppGroup }
 
         let ext: String
@@ -130,5 +137,4 @@ enum SharedImport {
 
 enum SharedImportError: Error {
     case noAppGroup
-    case copyFailed
 }

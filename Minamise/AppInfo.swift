@@ -8,7 +8,7 @@ enum AppInfo {
     static let displayName = "Minamise"
 
     /// App license (not open source).
-    static let licenseShort = "Proprietary"
+    static let licenseShort = String(localized: "Proprietary")
 
     /// Copyright line for About.
     static let copyright = "© \(Calendar.current.component(.year, from: Date())) Adam Newbold. All rights reserved."
@@ -25,14 +25,6 @@ enum AppInfo {
 
     /// Optional mailto for in-app contact.
     static let supportEmailURL = URL(string: "mailto:adamnewbold@pm.me?subject=Minamise%20Support")!
-
-    static var privacyPolicyHostDisplay: String {
-        privacyPolicyURL.host.map { $0 + privacyPolicyURL.path } ?? privacyPolicyURL.absoluteString
-    }
-
-    static var supportHostDisplay: String {
-        supportURL.host.map { $0 + supportURL.path } ?? supportURL.absoluteString
-    }
 
     /// Bundled FFmpegKit (LGPL-3.0). Source must remain available for that library.
     static let ffmpegKitLicenseShort = "LGPL-3.0"

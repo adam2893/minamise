@@ -17,7 +17,9 @@ struct SavePresetView: View {
                 LabeledContent("Profile", value: viewModel.profileKind.displayName)
                 LabeledContent("Quality", value: MinamiseViewModel.qualityLabel(for: viewModel.qualityFraction))
                 LabeledContent("Destination", value: viewModel.destination.displayName)
-                LabeledContent("Strip Metadata", value: viewModel.stripMetadata ? "Yes" : "No")
+                LabeledContent("Strip Metadata", value: viewModel.stripMetadata
+                    ? String(localized: "Yes")
+                    : String(localized: "No"))
             } header: {
                 Text("Current Settings")
             }

@@ -84,4 +84,23 @@ final class EncodingProfileTests: XCTestCase {
         XCTAssertEqual(EncodingProfile.preset(for: .stripMetadataOnly).engine, .ffmpeg)
         XCTAssertEqual(EncodingProfile.preset(for: .stripMetadataOnly).outputExtension, "*")
     }
+
+    func testTrimValidation() {
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        profile.trimStart = 10
+        profile.trimEnd = 0
+        XCTAssertTrue(profile.hasValidTrim)
+
+        profile.trimEnd = 20
+        XCTAssertTrue(profile.hasValidTrim)
+
+        profile.trimEnd = 5
+        XCTAssertFalse(profile.hasValidTrim)
+    }
+
+    func testTargetSizeSupport() {
+        XCTAssertTrue(EncodingProfile.Kind.nextGenWeb.supportsTargetSize)
+        XCTAssertTrue(EncodingProfile.Kind.highEfficiency.supportsTargetSize)
+        XCTAssertFalse(EncodingProfile.Kind.convertToGIF.supportsTargetSize)
+    }
 }

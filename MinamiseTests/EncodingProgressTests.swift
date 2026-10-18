@@ -22,23 +22,4 @@ final class EncodingProgressTests: XCTestCase {
         XCTAssertEqual(EncodingProgress.idle.phase, .running)
         XCTAssertEqual(EncodingProgress.idle.fraction, 0)
     }
-
-    func testEncodingResultMakeMissingFile() {
-        let url = URL(fileURLWithPath: "/tmp/minamise-does-not-exist-\(UUID().uuidString).mp4")
-        XCTAssertNil(EncodingResult.make(outputURL: url))
-    }
-
-    func testEncodingResultMakeExistingFile() throws {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("minamise-test-\(UUID().uuidString).bin")
-        let data = Data("hello".utf8)
-        try data.write(to: url)
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        let result = EncodingResult.make(outputURL: url, durationSeconds: 1.5)
-        XCTAssertNotNil(result)
-        XCTAssertEqual(result?.bytesWritten, Int64(data.count))
-        XCTAssertEqual(result?.durationSeconds, 1.5)
-        XCTAssertEqual(result?.outputURL, url)
-    }
 }

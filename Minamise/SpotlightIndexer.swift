@@ -2,39 +2,51 @@ import Foundation
 import CoreSpotlight
 import UniformTypeIdentifiers
 
-/// Indexes saved Minamise output files into Spotlight so users can find
-/// "minamised" files via system search.
+/// Indexes Minamise outputs so they can be found in Spotlight.
+///
+/// Tapping a result reopens the app through CSSearchableItemActionType;
+/// ContentView resolves the identifier back to the staged file and offers the
+/// share sheet. Identifiers are file names (not full paths) so they survive the
+/// container path changing between launches.
 enum SpotlightIndexer {
+
+    private static let domainIdentifier = "minamise"
 
     /// Index a single output file.
     static func index(url: URL, displayName: String, mediaType: EncodingProfile.MediaType) {
-        let identifier = url.lastPathComponent
-
-        let attributes: CSSearchableItemAttributeSet
+        let contentType: UTType
         switch mediaType {
-        case .video:
-            let set = CSSearchableItemAttributeSet(contentType: .mpeg4Movie)
-            set.title = displayName
-            set.contentDescription = "Minamised by Minamise"
-            attributes = set
-        case .image:
-            let set = CSSearchableItemAttributeSet(contentType: .image)
-            set.title = displayName
-            set.contentDescription = "Minamised by Minamise"
-            attributes = set
-        case .audio:
-            let set = CSSearchableItemAttributeSet(contentType: .audio)
-            set.title = displayName
-            set.contentDescription = "Minamised by Minamise"
-            attributes = set
+        case .video: contentType = .mpeg4Movie
+        case .image: contentType = .image
+        case .audio: contentType = .audio
         }
 
-        let item = CSSearchableItem(uniqueIdentifier: identifier, domainIdentifier: "minamise", attributeSet: attributes)
+        let attributes = CSSearchableItemAttributeSet(contentType: contentType)
+        attributes.title = displayName
+        attributes.contentDescription = String(localized: "Minamised by Minamise")
+        attributes.contentURL = url
+
+        let item = CSSearchableItem(
+            uniqueIdentifier: url.lastPathComponent,
+            domainIdentifier: domainIdentifier,
+            attributeSet: attributes
+        )
         CSSearchableIndex.default().indexSearchableItems([item]) { _ in }
     }
 
-    /// Remove all Minamise items from Spotlight (for reset / cleanup).
+    /// Resolve a Spotlight hit back to its file in Documents.
+    static func fileURL(for identifier: String) -> URL? {
+        let url = URL.documentsDirectory.appending(path: identifier)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Drop one identifier when its file is deleted.
+    static func remove(identifier: String) {
+        CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: [identifier]) { _ in }
+    }
+
+    /// Remove all Minamise items from Spotlight (reset / cleanup).
     static func clearAll() {
-        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: ["minamise"]) { _ in }
+        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [domainIdentifier]) { _ in }
     }
 }

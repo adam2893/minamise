@@ -63,7 +63,7 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
 
         return AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
 
-            continuation.yield(EncodingProgress.running(fraction: 0, message: "Starting video encode…"))
+            continuation.yield(EncodingProgress.running(fraction: 0, message: String(localized: "Starting video encode…")))
 
             Task { [weak self] in
                 await self?.runEncode(
@@ -103,12 +103,12 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
 
         // --- Set up AVAssetReader ---
         guard let reader = try? AVAssetReader(asset: asset) else {
-            finish(continuation, EncodingProgress.failed("can't open source file"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't open source file")))
             return
         }
 
         // Apply trim range if set.
-        if profile.isTrimmed {
+        if profile.isTrimmed, profile.hasValidTrim {
             let start = CMTime(seconds: profile.trimStart, preferredTimescale: 600)
             let end: CMTime
             if profile.trimEnd > 0 {
@@ -119,17 +119,22 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
             reader.timeRange = CMTimeRange(start: start, end: end)
         }
 
+        // Progress is measured against the read window, not the whole asset.
+        let trimStartRaw = CMTimeGetSeconds(reader.timeRange.start)
+        let trimStartSeconds = trimStartRaw.isFinite ? trimStartRaw : 0
+        let trimWindowSeconds = CMTimeGetSeconds(reader.timeRange.duration)
+
         // Load video tracks.
         let videoTracks: [AVAssetTrack]
         do {
             videoTracks = try await asset.loadTracks(withMediaType: .video)
         } catch {
-            finish(continuation, EncodingProgress.failed("no video track found"))
+            finish(continuation, EncodingProgress.failed(String(localized: "no video track found")))
             return
         }
 
         guard let videoTrack = videoTracks.first else {
-            finish(continuation, EncodingProgress.failed("no video track found"))
+            finish(continuation, EncodingProgress.failed(String(localized: "no video track found")))
             return
         }
 
@@ -142,7 +147,7 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
             nominalFrameRate = try await videoTrack.load(.nominalFrameRate)
             transform = try await videoTrack.load(.preferredTransform)
         } catch {
-            finish(continuation, EncodingProgress.failed("can't read video properties"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't read video properties")))
             return
         }
 
@@ -174,7 +179,7 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         )
         videoReaderOutput.alwaysCopiesSampleData = false
         guard reader.canAdd(videoReaderOutput) else {
-            finish(continuation, EncodingProgress.failed("can't add video reader output"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't add video reader output")))
             return
         }
         reader.add(videoReaderOutput)
@@ -225,7 +230,7 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         try? FileManager.default.removeItem(at: destination)
 
         guard let writer = try? AVAssetWriter(outputURL: destination, fileType: .mp4) else {
-            finish(continuation, EncodingProgress.failed("can't create output file"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't create output file")))
             return
         }
 
@@ -280,7 +285,7 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         videoWriterInput.transform = transform
 
         guard writer.canAdd(videoWriterInput) else {
-            finish(continuation, EncodingProgress.failed("can't add video writer input"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't add video writer input")))
             return
         }
         writer.add(videoWriterInput)
@@ -323,20 +328,24 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         // --- Start ---
         guard writer.startWriting() else {
             let err = writer.error?.localizedDescription ?? "unknown error"
-            finish(continuation, EncodingProgress.failed("can't start writing — \(err)"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't start writing") + " — \(err)"))
             return
         }
         guard reader.startReading() else {
             let err = reader.error?.localizedDescription ?? "unknown error"
             writer.cancelWriting()
-            finish(continuation, EncodingProgress.failed("can't start reading — \(err)"))
+            finish(continuation, EncodingProgress.failed(String(localized: "can't start reading") + " — \(err)"))
             return
         }
-        writer.startSession(atSourceTime: .zero)
+        // Samples keep their source timestamps, so the session must start at the
+        // first sample we read. Starting at zero inserts a blank edit when trimmed.
+        writer.startSession(atSourceTime: reader.timeRange.start)
 
+        // AVFoundation's readiness API is queue-based; these serial queues are
+        // the only place GCD is required on the encode path.
         let videoQueue = DispatchQueue(label: "minamise.video")
         let audioQueue = DispatchQueue(label: "minamise.audio")
-        let startTime = Date()
+        let startTime = Date.now
         let pumpGroup = DispatchGroup()
 
         // Video pump
@@ -358,9 +367,13 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
                 if let sample = videoReaderOutput.copyNextSampleBuffer() {
                     let pts = CMSampleBufferGetPresentationTimeStamp(sample)
                     if totalSeconds > 0 {
-                        let frac = min(1.0, CMTimeGetSeconds(pts) / totalSeconds)
-                        let elapsed = Date().timeIntervalSince(startTime)
-                        let speed = elapsed > 0 ? CMTimeGetSeconds(pts) / elapsed : 0
+                        let window = (trimWindowSeconds.isFinite && trimWindowSeconds > 0)
+                            ? trimWindowSeconds
+                            : totalSeconds
+                        let pointSeconds = CMTimeGetSeconds(pts)
+                        let frac = min(1.0, max(0.0, (pointSeconds - trimStartSeconds) / window))
+                        let elapsed = Date.now.timeIntervalSince(startTime)
+                        let speed = elapsed > 0 ? pointSeconds / elapsed : 0
                         continuation.yield(EncodingProgress.running(
                             fraction: frac,
                             timeSeconds: CMTimeGetSeconds(pts),

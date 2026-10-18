@@ -1,6 +1,4 @@
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 import ffmpegkit
 @preconcurrency import AVFoundation
 import ObjectiveC
@@ -95,7 +93,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         continuation: AsyncStream<EncodingProgress>.Continuation?
     ) -> AsyncStream<EncodingProgress> {
         AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
-            continuation.yield(EncodingProgress.running(fraction: 0, message: "Starting encode…"))
+            continuation.yield(EncodingProgress.running(fraction: 0, message: String(localized: "Starting encode…")))
 
             Task { [weak self] in
                 guard let self else { continuation.finish(); return }
@@ -164,7 +162,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                         }
                     } else {
                         Diagnostics.error("FFmpeg session was nil", category: .ffmpeg)
-                        continuation.yield(EncodingProgress.failed("ffmpeg session was nil"))
+                        continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg session was nil")))
                     }
                     continuation.finish()
                 }
@@ -180,7 +178,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                     self.storeActiveSession(session)
                     if self.cancelled { self.cancel() }
                 } else {
-                    continuation.yield(EncodingProgress.failed("ffmpeg failed to start a session"))
+                    continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg failed to start a session")))
                     continuation.finish()
                 }
             }
@@ -198,7 +196,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         source: URL
     ) -> AsyncStream<EncodingProgress> {
         AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
-            continuation.yield(EncodingProgress.running(fraction: 0, message: "Starting…"))
+            continuation.yield(EncodingProgress.running(fraction: 0, message: String(localized: "Starting…")))
 
             Task.detached { [weak self] in
                 guard let self else { continuation.finish(); return }
@@ -209,12 +207,14 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                 }
 
                 let total = Double(commands.count)
+                Self.cleanPassLogs()
+                defer { Self.cleanPassLogs() }
                 Diagnostics.shared.beginFFmpegSession()
 
                 for (i, cmd) in commands.enumerated() {
                     if self.cancelled { break }
 
-                    let phaseLabel = commands.count > 1 ? "Pass \(i + 1)/\(commands.count)" : "Encoding…"
+                    let phaseLabel = commands.count > 1 ? "\(i + 1)/\(commands.count)" : String(localized: "Encoding…")
                     continuation.yield(EncodingProgress.running(
                         fraction: Double(i) / total,
                         message: phaseLabel
@@ -234,7 +234,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                     // Extract result.
                     guard let session else {
                         Diagnostics.error("FFmpeg session was nil", category: .ffmpeg)
-                        continuation.yield(EncodingProgress.failed("ffmpeg session was nil"))
+                        continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg session was nil")))
                         continuation.finish()
                         return
                     }
@@ -251,7 +251,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                         // Progress for this pass.
                         continuation.yield(EncodingProgress.running(
                             fraction: Double(i + 1) / total,
-                            message: commands.count > 1 ? "Pass \(i + 1) done" : nil
+                            message: commands.count > 1 ? "\(i + 1)/\(commands.count) " + String(localized: "Done") : nil
                         ))
                     } else if rc?.isValueCancel() == true || self.cancelled {
                         Diagnostics.info("FFmpeg cancelled", category: .ffmpeg)
@@ -298,7 +298,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
     ) -> AsyncStream<EncodingProgress> {
         AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
 
-            continuation.yield(EncodingProgress.running(fraction: 0, message: "Decoding image…"))
+            continuation.yield(EncodingProgress.running(fraction: 0, message: String(localized: "Decoding image…")))
 
             Task.detached { [weak self] in
                 guard let self else {
@@ -312,7 +312,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                     return
                 }
 
-                continuation.yield(EncodingProgress.running(fraction: 0.5, message: "Encoding…"))
+                continuation.yield(EncodingProgress.running(fraction: 0.5, message: String(localized: "Encoding…")))
 
                 let outExt = destination.pathExtension.lowercased()
                 let crf = profile.qualityCRF ?? 50
@@ -358,7 +358,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                 } else if success {
                     continuation.yield(EncodingProgress.succeeded())
                 } else {
-                    continuation.yield(EncodingProgress.failed("image encoding failed"))
+                    continuation.yield(EncodingProgress.failed(String(localized: "image encoding failed")))
                 }
                 continuation.finish()
             }
@@ -537,17 +537,13 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         source: URL,
         destination: URL
     ) -> [[String]] {
-        // Estimate duration for bitrate calculation.
-        // Use trim duration if trimmed, otherwise we need the full duration.
-        // Since we can't probe here (static), we use a conservative estimate:
-        // the bitrate is computed in command(for:) and we reuse it.
-        let baseCmd = command(for: profile, source: source, destination: destination)
-
-        // Extract the computed -b:v value from the base command.
-        var bitrateBps = "1000000"
-        if let bvIdx = baseCmd.firstIndex(of: "-b:v"), bvIdx + 1 < baseCmd.count {
-            bitrateBps = baseCmd[bvIdx + 1]
-        }
+        // Effective duration: the trim window when set, otherwise the probed source.
+        let duration = profile.trimEnd > 0
+            ? max(0.1, profile.trimEnd - profile.trimStart)
+            : (profile.sourceDurationSeconds ?? 0)
+        let targetBitrate: Int? = duration > 0
+            ? max(100_000, Int(Double(profile.targetFileSizeBytes) * 8.0 * 0.9 / duration))
+            : nil
 
         var trimArgs: [String] = []
         if profile.isTrimmed {
@@ -559,62 +555,66 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
             }
         }
 
-        // Determine codec and audio args from the base command.
-        let codec = profile.id == .nextGenWeb ? "libaom-av1" : (
-            profile.id == .highEfficiency ? "libx265" : "libx264"
-        )
-        // For two-pass we must use software encoders (x264/x265), not VideoToolbox.
-        // HardwareEncoder doesn't support two-pass, so FFmpegEngine handles it.
-        let audioArgs: [String]
-        switch profile.id {
-        case .nextGenWeb:
-            audioArgs = ["-c:a", "aac", "-b:a", "128k"]
-        default:
-            audioArgs = ["-c:a", "aac", "-b:a", "128k"]
+        // Two-pass currently runs for AV1 only; keep the codec generic for future use.
+        let codec = profile.id == .nextGenWeb ? "libaom-av1"
+            : (profile.id == .highEfficiency ? "libx265" : "libx264")
+
+        var codecArgs: [String] = ["-c:v", codec]
+        if let targetBitrate {
+            codecArgs += ["-b:v", "\(targetBitrate)"]
+        } else {
+            // No duration available - fall back to CRF so the encode still works.
+            codecArgs += ["-b:v", "0", "-crf", "\(profile.qualityCRF ?? 32)"]
+        }
+        if profile.id == .nextGenWeb {
+            codecArgs += ["-cpu-used", "4", "-row-mt", "1"]
         }
 
         var vfArgs: [String] = []
         if profile.maxResolution > 0 {
-            vfArgs = ["-vf", "scale=-2:\(profile.maxResolution)"]
+            vfArgs = ["-vf", Self.scaleFilter(maxResolution: profile.maxResolution)]
         }
 
         let passlogPrefix = FileManager.default.temporaryDirectory
             .appendingPathComponent("minamise-2pass-\(UUID().uuidString)").path
 
-        // Pass 1: analysis (no output file, just stats).
-        var pass1: [String] = [
-            "-y",
-        ] + trimArgs + [
-            "-i", source.path,
-            "-c:v", codec,
-            "-b:v", bitrateBps,
-            "-pass", "1",
-            "-passlogfile", passlogPrefix,
-            "-an",
-            "-f", "null",
-        ]
+        // Pass 1: analysis only.
+        var pass1: [String] = ["-y"] + trimArgs + ["-i", source.path]
+        pass1 += codecArgs
+        pass1 += ["-pass", "1", "-passlogfile", passlogPrefix, "-an", "-f", "null"]
         pass1 += vfArgs
         pass1 += ["/dev/null"]
 
-        // Pass 2: actual encode.
-        var pass2: [String] = [
-            "-y",
-        ] + trimArgs + [
-            "-i", source.path,
-            "-c:v", codec,
-            "-b:v", bitrateBps,
-            "-pass", "2",
-            "-passlogfile", passlogPrefix,
-        ]
-        pass2 += audioArgs
+        // Pass 2: the real encode.
+        var pass2: [String] = ["-y"] + trimArgs + ["-i", source.path]
+        pass2 += codecArgs
+        pass2 += ["-pass", "2", "-passlogfile", passlogPrefix]
+        pass2 += ["-c:a", "aac", "-b:a", "128k"]
         pass2 += vfArgs
         if profile.stripMetadata {
             pass2 += ["-map_metadata", "-1", "-map_chapters", "-1"]
         }
-        pass2 += ["-movflags", "+faststart"]
-        pass2 += [destination.path]
+        pass2 += ["-movflags", "+faststart", destination.path]
 
         return [pass1, pass2]
+    }
+
+    // MARK: - Filters
+
+    /// Caps the longest side without ever upscaling.
+    /// -2 on the untouched axis keeps the derived dimension even for 4:2:0.
+    private static func scaleFilter(maxResolution: Int) -> String {
+        let cap = max(2, maxResolution)
+        return "scale='if(gt(iw,ih),min(iw,\(cap)),-2)':'if(gt(iw,ih),-2,min(ih,\(cap)))'"
+    }
+
+    /// Two-pass writes -passlogfile artefacts into tmp; clear them between runs.
+    private static func cleanPassLogs() {
+        let tmp = FileManager.default.temporaryDirectory
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: tmp.path) else { return }
+        for name in names where name.hasPrefix("minamise-2pass-") {
+            try? FileManager.default.removeItem(at: tmp.appendingPathComponent(name))
+        }
     }
 
     // MARK: - Profile → ffmpeg command (single)
@@ -740,37 +740,9 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
             args += ["-map_metadata", "-1", "-map_chapters", "-1"]
         }
 
-        // Apply resolution downscale for video presets.
-        if profile.maxResolution > 0,
-           profile.id.mediaType == .video || profile.id == .nextGenWeb {
-            args += ["-vf", "scale=-2:\(profile.maxResolution)"]
-        }
-
-        // Target file size: compute bitrate from target / duration.
-        if profile.targetFileSizeBytes > 0, profile.id.supportsTargetSize {
-            let duration = max(1.0, profile.trimEnd > 0 ? profile.trimEnd - profile.trimStart : 0)
-            // Target bitrate = (targetBytes * 8) / duration, minus 10% for container overhead.
-            let targetBits = Double(profile.targetFileSizeBytes) * 8.0 * 0.9
-            let bitrateBps = Int(targetBits / duration)
-            if bitrateBps > 0 {
-                // Remove CRF, use bitrate mode.
-                args.removeAll { $0 == "-crf" }
-                // Also remove the value after -crf.
-                if let crfIdx = args.firstIndex(of: "-crf") {
-                    if crfIdx + 1 < args.count {
-                        args.remove(at: crfIdx + 1)
-                    }
-                    args.remove(at: crfIdx)
-                }
-                args.removeAll { $0 == "-b:v" }
-                if let bvIdx = args.firstIndex(of: "-b:v") {
-                    if bvIdx + 1 < args.count {
-                        args.remove(at: bvIdx + 1)
-                    }
-                    args.remove(at: bvIdx)
-                }
-                args += ["-b:v", "\(bitrateBps)"]
-            }
+        // Apply a resolution cap for re-encoded video. Stream copy can't be filtered.
+        if profile.maxResolution > 0, profile.id.mediaType == .video, !profile.id.isStripOnly {
+            args += ["-vf", Self.scaleFilter(maxResolution: profile.maxResolution)]
         }
 
         // Insert trim args before the input (so -ss/-to apply to input seeking).
@@ -785,73 +757,5 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
 
         args.append(destination.path)
         return args
-    }
-}
-
-// MARK: - ImageIO still transcoder
-
-/// Converts still images with optional EXIF/TIFF/GPS preservation.
-///
-/// Previous path used `UIImage.jpegData` / `pngData`, which **always** dropped
-/// metadata even when “Strip Metadata” was off.
-enum ImageIOTranscoder {
-
-    /// - Parameters:
-    ///   - stripMetadata: When `true`, write pixels (+ orientation) only.
-    ///     When `false`, copy source properties (EXIF, GPS, TIFF, etc.) via ImageIO.
-    @discardableResult
-    static func convert(
-        from source: URL,
-        to destination: URL,
-        type: UTType,
-        lossyQuality: Double?,
-        stripMetadata: Bool
-    ) -> Bool {
-        let srcOptions: [CFString: Any] = [
-            kCGImageSourceShouldCache: false,
-            kCGImageSourceShouldAllowFloat: true,
-        ]
-        guard let imageSource = CGImageSourceCreateWithURL(source as CFURL, srcOptions as CFDictionary),
-              CGImageSourceGetCount(imageSource) > 0
-        else { return false }
-
-        let typeId = type.identifier as CFString
-        guard let dest = CGImageDestinationCreateWithURL(
-            destination as CFURL, typeId, 1, nil
-        ) else { return false }
-
-        var destOpts: [CFString: Any] = [:]
-        if let lossyQuality {
-            destOpts[kCGImageDestinationLossyCompressionQuality] = lossyQuality
-        }
-
-        if stripMetadata {
-            // Pixels only — do not copy EXIF/GPS/TIFF bags from the source.
-            let decodeOpts: [CFString: Any] = [
-                kCGImageSourceShouldCache: true,
-                kCGImageSourceShouldAllowFloat: true,
-            ]
-            guard let cgImage = CGImageSourceCreateImageAtIndex(
-                imageSource, 0, decodeOpts as CFDictionary
-            ) else { return false }
-
-            var props: [CFString: Any] = destOpts
-            // Keep orientation so the image isn't sideways after strip.
-            if let srcProps = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any],
-               let orientation = srcProps[kCGImagePropertyOrientation] {
-                props[kCGImagePropertyOrientation] = orientation
-            }
-            CGImageDestinationAddImage(dest, cgImage, props as CFDictionary)
-        } else {
-            // Copy frame + metadata dictionaries from the source (works RAW→JPEG/HEIC).
-            CGImageDestinationAddImageFromSource(
-                dest,
-                imageSource,
-                0,
-                destOpts as CFDictionary
-            )
-        }
-
-        return CGImageDestinationFinalize(dest)
     }
 }

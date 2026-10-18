@@ -65,7 +65,7 @@ enum Diagnostics {
         ]
         if let sourceExt { meta["srcExt"] = sourceExt.lowercased() }
         if let outputExt { meta["outExt"] = outputExt.lowercased() }
-        if let durationSec, durationSec.isFinite { meta["durationSec"] = String(format: "%.2f", durationSec) }
+        if let durationSec, durationSec.isFinite { meta["durationSec"] = String(durationSec) }
         if let inputBytes { meta["inBytes"] = "\(inputBytes)" }
         if let outputBytes { meta["outBytes"] = "\(outputBytes)" }
         if let detail {
@@ -84,6 +84,18 @@ enum Diagnostics {
     final class Store: @unchecked Sendable {
         private let lock = OSAllocatedUnfairLock(initialState: State())
         private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Minamise", category: "Diagnostics")
+
+        private static let isoFormatter: ISO8601DateFormatter = {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime]
+            return formatter
+        }()
+
+        private static let isoFormatterFractional: ISO8601DateFormatter = {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            return formatter
+        }()
 
         private struct State {
             var entries: [Entry] = []
@@ -176,7 +188,7 @@ enum Diagnostics {
 
             var lines: [String] = []
             lines.append("Minamise Diagnostics Report")
-            lines.append("Generated: \(ISO8601DateFormatter().string(from: Date()))")
+            lines.append("Generated: \(Self.isoFormatter.string(from: Date.now))")
             lines.append("")
             lines.append("=== Device ===")
             lines.append(contentsOf: deviceLines())
@@ -185,10 +197,8 @@ enum Diagnostics {
             if entries.isEmpty {
                 lines.append("(no events yet)")
             } else {
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
                 for e in entries {
-                    lines.append(formatLine(e, dateFormatter: formatter))
+                    lines.append(formatLine(e, dateFormatter: Self.isoFormatterFractional))
                 }
             }
 
@@ -208,7 +218,7 @@ enum Diagnostics {
         /// Write report to a temp file suitable for UIActivityViewController.
         func exportReportFile() throws -> URL {
             let text = exportReport()
-            let name = "Minamise-Diagnostics-\(Int(Date().timeIntervalSince1970)).txt"
+            let name = "Minamise-Diagnostics-\(Int(Date.now.timeIntervalSince1970)).txt"
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             try text.write(to: url, atomically: true, encoding: .utf8)
             return url
@@ -236,7 +246,7 @@ enum Diagnostics {
             if let dateFormatter {
                 ts = dateFormatter.string(from: entry.date)
             } else {
-                ts = ISO8601DateFormatter().string(from: entry.date)
+                ts = Self.isoFormatter.string(from: entry.date)
             }
             var line = "[\(ts)] [\(entry.level.rawValue.uppercased())] [\(entry.category.label)] \(entry.message)"
             if !entry.metadata.isEmpty {
@@ -282,15 +292,29 @@ enum Diagnostics {
 
     // MARK: - Redaction
 
+    private static let containerRegex = try? NSRegularExpression(
+        pattern: #"/var/mobile/Containers/[^/\s]+/[^/\s]+/[0-9A-Fa-f-]{36}"#,
+        options: []
+    )
+    private static let uuidRegex = try? NSRegularExpression(
+        pattern: #"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"#,
+        options: []
+    )
+    private static let homeRegex = try? NSRegularExpression(
+        pattern: #"/Users/[^/\s]+"#,
+        options: []
+    )
+    private static let pathRegex = try? NSRegularExpression(
+        pattern: #"(/(?:private/)?(?:var|tmp|Users)[^\s:\"']+)"#,
+        options: []
+    )
+
     /// Strip container UUIDs, absolute home paths, and long path segments.
     static func redact(_ text: String) -> String {
         var s = text
 
         // /var/mobile/Containers/Data/Application/<UUID>/...
-        if let regex = try? NSRegularExpression(
-            pattern: #"/var/mobile/Containers/[^/\s]+/[^/\s]+/[0-9A-Fa-f-]{36}"#,
-            options: []
-        ) {
+        if let regex = containerRegex {
             s = regex.stringByReplacingMatches(
                 in: s,
                 range: NSRange(s.startIndex..., in: s),
@@ -299,10 +323,7 @@ enum Diagnostics {
         }
 
         // Generic UUID paths
-        if let regex = try? NSRegularExpression(
-            pattern: #"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"#,
-            options: []
-        ) {
+        if let regex = uuidRegex {
             s = regex.stringByReplacingMatches(
                 in: s,
                 range: NSRange(s.startIndex..., in: s),
@@ -311,7 +332,7 @@ enum Diagnostics {
         }
 
         // /Users/... home paths (sim)
-        if let regex = try? NSRegularExpression(pattern: #"/Users/[^/\s]+"#, options: []) {
+        if let regex = homeRegex {
             s = regex.stringByReplacingMatches(
                 in: s,
                 range: NSRange(s.startIndex..., in: s),
@@ -320,10 +341,7 @@ enum Diagnostics {
         }
 
         // Long absolute paths → keep basename only when clearly a file path
-        if let regex = try? NSRegularExpression(
-            pattern: #"(/(?:private/)?(?:var|tmp|Users)[^\s:\"']+)"#,
-            options: []
-        ) {
+        if let regex = pathRegex {
             let matches = regex.matches(in: s, range: NSRange(s.startIndex..., in: s))
             for match in matches.reversed() {
                 guard let range = Range(match.range, in: s) else { continue }

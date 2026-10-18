@@ -2,8 +2,9 @@ import SwiftUI
 
 @main
 struct MinamiseApp: App {
-    @StateObject private var viewModel = MinamiseViewModel()
+    @State private var viewModel = MinamiseViewModel()
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
+    @State private var isShowingOnboarding = false
 
     init() {
         Self.configureLaunchForUITestingIfNeeded()
@@ -50,18 +51,17 @@ struct MinamiseApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environmentObject(viewModel)
-                .sheet(isPresented: Binding(
-                    get: { !hasSeenOnboarding },
-                    set: { newValue in hasSeenOnboarding = !newValue }
-                )) {
+                .environment(viewModel)
+                .sheet(isPresented: $isShowingOnboarding) {
                     OnboardingView()
+                        .onDisappear { hasSeenOnboarding = true }
                 }
                 .onOpenURL { url in
                     viewModel.handleOpenURL(url)
                 }
-                .onAppear {
-                    viewModel.consumePendingSharedImportIfNeeded()
+                .task {
+                    isShowingOnboarding = !hasSeenOnboarding
+                    await viewModel.consumePendingSharedImportIfNeeded()
                 }
         }
     }

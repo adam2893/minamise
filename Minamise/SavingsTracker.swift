@@ -45,10 +45,4 @@ struct SavingsTracker {
     static var savedDisplay: String {
         ByteCountFormatter.string(fromByteCount: totalSavedBytes, countStyle: .file)
     }
-
-    static var averageSavingDisplay: String {
-        guard totalFiles > 0 else { return "—" }
-        let avg = totalSavedBytes / Int64(totalFiles)
-        return ByteCountFormatter.string(fromByteCount: avg, countStyle: .file)
-    }
 }

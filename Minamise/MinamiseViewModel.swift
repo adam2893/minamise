@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import SwiftUI
 import UIKit
 import PhotosUI
@@ -7,50 +8,42 @@ import Photos
 
 /// View-model for single-file and batch minamise / strip-metadata jobs.
 @MainActor
-final class MinamiseViewModel: ObservableObject {
+@Observable
+final class MinamiseViewModel {
 
     enum SourceType: Sendable { case files; case photos }
 
-    // MARK: Published — selection & settings
+    // MARK: State — selection & settings
 
-    @Published var jobs: [BatchJob] = []
-    @Published var sourceType: SourceType = .files
-    @Published var profileKind: EncodingProfile.Kind = .highEfficiency
-    @Published var qualityFraction: Double = 0.5
-    @Published var stripMetadata: Bool = false
-    @Published var progress: EncodingProgress = .idle
-    @Published var isEncoding = false
-    @Published var errorMessage: String?
-    @Published var errorLog: String?
-    @Published var pendingExportURL: URL?
-    @Published var savedToPhotos = false
-    @Published var sizeEstimate: MediaImporter.SizeEstimate?
-    @Published var batchCompletedCount = 0
-    @Published var batchFailedCount = 0
-    @Published var destination: Destination = .general
-    @Published var totalSavedDisplay: String = SavingsTracker.savedDisplay
-    @Published var totalFilesDisplay: Int = SavingsTracker.totalFiles
-    @Published var trimStart: Double = 0
-    @Published var trimEnd: Double = 0
-    @Published var targetFileSizeMB: Double = 0  // 0 = no target
-    @Published var savedBatchPresets: [BatchPreset] = []
-    @Published var multiOutputKinds: [EncodingProfile.Kind] = []  // empty = single output
+    var jobs: [BatchJob] = []
+    var sourceType: SourceType = .files
+    var profileKind: EncodingProfile.Kind = .highEfficiency
+    var qualityFraction: Double = 0.5
+    var stripMetadata: Bool = false
+    var progress: EncodingProgress = .idle
+    var isEncoding = false
+    var errorMessage: String?
+    var errorLog: String?
+    var pendingExportURL: URL?
+    var savedToPhotos = false
+    var resultBytes: Int64?
+    var sizeEstimate: MediaImporter.SizeEstimate?
+    var batchCompletedCount = 0
+    var batchFailedCount = 0
+    var destination: Destination = .general
+    var totalSavedDisplay: String = SavingsTracker.savedDisplay
+    var totalFilesDisplay: Int = SavingsTracker.totalFiles
+    var trimStart: Double = 0
+    var trimEnd: Double = 0
+    var targetFileSizeMB: Double = 0  // 0 = no target
+    var savedBatchPresets: [BatchPreset] = []
+    var multiOutputKinds: [EncodingProfile.Kind] = []  // empty = single output
 
-    /// Single-item Photos picker (also used when max selection is 1).
-    @Published var photosItem: PhotosPickerItem? {
-        didSet {
-            guard let item = photosItem else { return }
-            handlePhotosItems([item])
-        }
-    }
+    /// Outputs produced by a multi-output run (kept out of the input queue).
+    var multiOutputResults: [BatchJob] = []
 
-    /// Multi Photos selection.
-    @Published var photosItems: [PhotosPickerItem] = [] {
-        didSet {
-            guard !photosItems.isEmpty else { return }
-            handlePhotosItems(photosItems)
-        }
-    }
+    /// Photos picker selection. The view triggers `importPhotos` via onChange.
+    var photosItems: [PhotosPickerItem] = []
 
     // MARK: Derived
 
@@ -80,23 +73,49 @@ final class MinamiseViewModel: ObservableObject {
         var p = EncodingProfile.preset(for: profileKind)
         p.qualityCRF = profileKind.crf(for: qualityFraction)
         p.stripMetadata = profileKind.isStripOnly ? true : stripMetadata
-        p.maxResolution = destination.maxResolution
+        // Destination resolution only applies to re-encoding, never stream copy.
+        p.maxResolution = profileKind.isStripOnly ? 0 : destination.maxResolution
         p.trimStart = trimStart
         p.trimEnd = trimEnd
         p.targetFileSizeBytes = targetFileSizeMB > 0 ? Int64(targetFileSizeMB * 1_000_000) : 0
+        p.sourceDurationSeconds = durationSeconds
         return p
     }
 
+    // MARK: Binding-friendly selections
+
+    /// Selection projected for the profile picker; keeps the side effects in one place.
+    var selectedKind: EncodingProfile.Kind {
+        get { profileKind }
+        set { didSelectProfile(newValue) }
+    }
+
+    /// Selection projected for the destination picker.
+    var selectedDestination: Destination {
+        get { destination }
+        set { applyDestination(newValue) }
+    }
+
+    /// Target-size toggle state (the slider needs a concrete MB value).
+    var targetSizeEnabled: Bool {
+        get { targetFileSizeMB > 0 }
+        set { targetFileSizeMB = newValue ? 10 : 0 }
+    }
+
     var canStart: Bool {
-        !jobs.isEmpty && !isEncoding && jobs.allSatisfy {
-            FileManager.default.fileExists(atPath: $0.sourceURL.path)
-        }
+        guard !jobs.isEmpty, !isEncoding, selectedProfile.hasValidTrim else { return false }
+        return jobs.allSatisfy { FileManager.default.fileExists(atPath: $0.sourceURL.path) }
     }
 
     var batchProgressLabel: String {
         guard isEncoding || batchCompletedCount + batchFailedCount > 0 else { return "" }
         let done = batchCompletedCount + batchFailedCount
-        return "\(done) of \(jobs.count)"
+        return "\(done)/\(jobs.count)"
+    }
+
+    /// Completed inputs plus any multi-output results, for the results list.
+    var batchResults: [BatchJob] {
+        jobs.filter { $0.status == .succeeded && $0.resultURL != nil } + multiOutputResults
     }
 
     // MARK: Private
@@ -104,24 +123,18 @@ final class MinamiseViewModel: ObservableObject {
     private var encodeTask: Task<Void, Never>?
     private var activeEngine: (any MediaEncoderProtocol)?
     private let encodeLifecycle = EncodeLifecycle()
-    @Published var durationSeconds: Double?
+    var durationSeconds: Double?
 
     init() {
-        MediaImporter.cleanupStaleFiles()
-        SharedImport.cleanupInbox()
         loadBatchPresets()
+        // Housekeeping touches the filesystem; keep launch responsive.
+        Task.detached(priority: .utility) {
+            MediaImporter.cleanupStaleFiles()
+            SharedImport.cleanupInbox()
+        }
     }
 
     // MARK: - Batch presets
-
-    struct BatchPreset: Codable, Identifiable, Equatable {
-        var id: UUID = UUID()
-        var name: String
-        var profileKind: String
-        var qualityFraction: Double
-        var destination: String
-        var stripMetadata: Bool
-    }
 
     func saveCurrentAsPreset(name: String) {
         let preset = BatchPreset(
@@ -225,11 +238,11 @@ final class MinamiseViewModel: ObservableObject {
     func handleOpenURL(_ url: URL) {
         guard url.scheme == SharedImport.urlScheme else { return }
         if url.host == SharedImport.importHost {
-            consumePendingSharedImportIfNeeded()
+            Task { await consumePendingSharedImportIfNeeded() }
         }
     }
 
-    func consumePendingSharedImportIfNeeded() {
+    func consumePendingSharedImportIfNeeded() async {
         guard let pending = SharedImport.consumePending() else { return }
         do {
             let ext = pending.url.pathExtension.lowercased()
@@ -237,41 +250,69 @@ final class MinamiseViewModel: ObservableObject {
                 ["mov", "mp4", "m4v", "heic", "heif", "jpg", "jpeg", "png", "dng", "tif", "tiff"]
                 .contains(ext)
             sourceType = looksLikePhotoLibrary ? .photos : .files
-            let staged = try MediaImporter.stage(pending.url)
+            let staged = try await MediaImporter.stage(pending.url)
             try? FileManager.default.removeItem(at: pending.url)
-            replaceJobs(with: [BatchJob(sourceURL: staged, displayName: pending.displayName)])
-            progress = .running(fraction: 0, message: "Shared file ready")
+            let job = BatchJob(sourceURL: staged, displayName: pending.displayName)
+            if jobs.isEmpty {
+                replaceJobs(with: [job])
+            } else {
+                addJobs([job])
+            }
+            progress = .running(fraction: 0, message: String(localized: "Shared file ready"))
             Task {
-                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                try? await Task.sleep(for: .seconds(1.2))
                 if progress.message == "Shared file ready" { progress = .idle }
             }
         } catch {
-            errorMessage = "Couldn't import shared file: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't import shared file")
+                + ": \(error.localizedDescription)"
             try? FileManager.default.removeItem(at: pending.url)
         }
     }
 
     // MARK: - Import
 
-    func handleImportedURL(_ url: URL) {
-        handleImportedURLs([url])
-    }
-
     func handleImportedURLs(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
         sourceType = .files
         errorMessage = nil
+        Task { await importURLs(urls) }
+    }
+
+    /// Stages away from the main actor - copying a large video can take seconds.
+    private func importURLs(_ urls: [URL]) async {
         var stagedJobs: [BatchJob] = []
         for url in urls {
             do {
-                let staged = try MediaImporter.stage(url)
+                let staged = try await MediaImporter.stage(url)
                 stagedJobs.append(BatchJob(sourceURL: staged, displayName: url.lastPathComponent))
             } catch {
-                errorMessage = "Couldn't import \(url.lastPathComponent): \(error.localizedDescription)"
+                errorMessage = String(localized: "Couldn't import")
+                    + " \(url.lastPathComponent): \(error.localizedDescription)"
             }
         }
-        if !stagedJobs.isEmpty {
+        guard !stagedJobs.isEmpty else { return }
+        if jobs.isEmpty {
             replaceJobs(with: stagedJobs)
+        } else {
+            addJobs(stagedJobs)
+        }
+    }
+
+    /// Append to the current queue instead of replacing it.
+    private func addJobs(_ newJobs: [BatchJob]) {
+        guard !isEncoding else { return }
+        errorMessage = nil
+        pendingExportURL = nil
+        jobs.append(contentsOf: newJobs)
+        syncDerivedFromJobs()
+        if detectedMediaType == nil, jobs.count > 1 {
+            // Mixed source types only work with the universal preset.
+            profileKind = .stripMetadataOnly
+        }
+        recalculateEstimate()
+        if durationSeconds == nil {
+            loadDurationForFirstJob()
         }
     }
 
@@ -292,11 +333,11 @@ final class MinamiseViewModel: ObservableObject {
         replaceJobs(with: [])
     }
 
-    private func handlePhotosItems(_ items: [PhotosPickerItem]) {
+    func importPhotos(_ items: [PhotosPickerItem]) {
         guard !items.isEmpty else { return }
         sourceType = .photos
         errorMessage = nil
-        progress = .running(fraction: 0, message: "Loading from Photos…")
+        progress = .running(fraction: 0, message: String(localized: "Loading from Photos…"))
         Task {
             var staged: [BatchJob] = []
             for item in items {
@@ -306,14 +347,17 @@ final class MinamiseViewModel: ObservableObject {
                 }
             }
             if staged.isEmpty {
-                errorMessage = "Couldn't load from Photos. Try Files, or fewer items."
+                errorMessage = String(localized: "Couldn't load from Photos. Try Files, or fewer items.")
                 progress = .idle
             } else {
-                replaceJobs(with: staged)
+                if jobs.isEmpty {
+                    replaceJobs(with: staged)
+                } else {
+                    addJobs(staged)
+                }
                 progress = .idle
             }
             photosItems = []
-            photosItem = nil
         }
     }
 
@@ -390,8 +434,10 @@ final class MinamiseViewModel: ObservableObject {
         errorLog = nil
         pendingExportURL = nil
         savedToPhotos = false
+        resultBytes = nil
         batchCompletedCount = 0
         batchFailedCount = 0
+        multiOutputResults = []
         progress = .idle
         for i in jobs.indices {
             jobs[i].status = .pending
@@ -484,7 +530,7 @@ final class MinamiseViewModel: ObservableObject {
                 let done = batchCompletedCount + batchFailedCount
                 progress = .running(
                     fraction: Double(done) / Double(jobs.count),
-                    message: "Batch \(done)/\(jobs.count)"
+                    message: "\(done)/\(jobs.count)"
                 )
             }
         }
@@ -503,12 +549,19 @@ final class MinamiseViewModel: ObservableObject {
         let ok = batchCompletedCount
         let fail = batchFailedCount
         if fail == 0 {
-            progress = .succeeded(message: "Batch complete — \(ok) file\(ok == 1 ? "" : "s")")
+            progress = .succeeded(
+                message: String(localized: "Batch complete") + " — \(ok) " + String(localized: "files")
+            )
         } else if ok == 0 {
-            progress = .failed("Batch failed — \(fail) error\(fail == 1 ? "" : "s")")
+            progress = .failed(
+                String(localized: "Batch failed") + " — \(fail) " + String(localized: "errors")
+            )
             errorMessage = progress.message
         } else {
-            progress = .succeeded(message: "Batch finished — \(ok) ok, \(fail) failed")
+            progress = .succeeded(
+                message: String(localized: "Batch finished") + " — \(ok) " + String(localized: "ok")
+                    + ", \(fail) " + String(localized: "failed")
+            )
         }
 
         // Photos batch: already saved per item. Files batch: results stay in Documents.
@@ -520,6 +573,21 @@ final class MinamiseViewModel: ObservableObject {
         }
     }
 
+    /// Strip-only images use a container we can actually write. RAW/TIFF/GIF
+    /// are converted to HEIC and the UI explains why.
+    private func outputURL(for profile: EncodingProfile, source: URL) -> URL {
+        guard profile.id.isStripOnly,
+              MediaImporter.MediaTypeDetector.detect(source) == .image
+        else {
+            return MediaImporter.outputURL(for: profile, source: source)
+        }
+        return MediaImporter.outputURL(
+            for: profile,
+            source: source,
+            forcedExtension: MediaImporter.MediaTypeDetector.stripOnlyImageExtension(for: source)
+        )
+    }
+
     private func runOneJob(at index: Int, profile: EncodingProfile) async {
         jobs[index].status = .running
         jobs[index].progressFraction = 0
@@ -528,7 +596,7 @@ final class MinamiseViewModel: ObservableObject {
         let source = jobs[index].sourceURL
         guard FileManager.default.fileExists(atPath: source.path) else {
             jobs[index].status = .failed
-            jobs[index].errorMessage = "File missing"
+            jobs[index].errorMessage = String(localized: "File missing")
             batchFailedCount += 1
             Diagnostics.error("Source file missing", category: .encode, metadata: [
                 "ext": source.pathExtension.lowercased(),
@@ -536,7 +604,7 @@ final class MinamiseViewModel: ObservableObject {
             return
         }
 
-        let outURL = MediaImporter.outputURL(for: profile, source: source)
+        let outURL = outputURL(for: profile, source: source)
         let engine: any MediaEncoderProtocol
         let engineName: String
         if let hw = HardwareEncoder.encoder(for: profile) {
@@ -568,6 +636,13 @@ final class MinamiseViewModel: ObservableObject {
                 break
             }
             last = update
+
+            // Publish at most 100 updates per job: stats arrive several times a
+            // second and each publish re-evaluates the whole Form.
+            let isTerminal = update.phase != .running
+            let stepped = update.fraction - jobs[index].progressFraction >= 0.01
+            guard isTerminal || stepped else { continue }
+
             jobs[index].progressFraction = update.fraction
             // Single-item: mirror into main progress bar.
             if jobs.count == 1 {
@@ -622,7 +697,15 @@ final class MinamiseViewModel: ObservableObject {
             let inputBytes = jobs[index].sourceBytes ?? 0
             let outputBytes = (try? FileManager.default
                 .attributesOfItem(atPath: finalURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+            resultBytes = outputBytes
             SavingsTracker.record(inputBytes: inputBytes, outputBytes: outputBytes)
+            if let mediaType = jobs[index].mediaType {
+                SpotlightIndexer.index(
+                    url: finalURL,
+                    displayName: finalURL.lastPathComponent,
+                    mediaType: mediaType
+                )
+            }
             totalSavedDisplay = SavingsTracker.savedDisplay
             totalFilesDisplay = SavingsTracker.totalFiles
             Diagnostics.encodeEvent(
@@ -671,10 +754,11 @@ final class MinamiseViewModel: ObservableObject {
             p.maxResolution = destination.maxResolution
             p.trimStart = trimStart
             p.trimEnd = trimEnd
+            p.sourceDurationSeconds = durationSeconds
 
             let outURL = MediaImporter.outputURL(for: p, source: source)
 
-            progress = .running(fraction: 0, message: "Encoding \(kind.displayName)…")
+            progress = .running(fraction: 0, message: "\(kind.displayName)…")
 
             let engine: any MediaEncoderProtocol
             if let hw = HardwareEncoder.encoder(for: p) {
@@ -713,7 +797,7 @@ final class MinamiseViewModel: ObservableObject {
                     )
                 }
 
-                // Add as a new job result for the results list.
+                // Keep outputs out of the jobs array so the input queue stays intact.
                 let resultJob = BatchJob(
                     sourceURL: source,
                     displayName: "\(kind.displayName) → \(outURL.lastPathComponent)",
@@ -721,7 +805,7 @@ final class MinamiseViewModel: ObservableObject {
                     progressFraction: 1,
                     resultURL: outURL
                 )
-                jobs.append(resultJob)
+                multiOutputResults.append(resultJob)
             } else if phase == .failed || phase == .running {
                 batchFailedCount += 1
             }
@@ -732,9 +816,14 @@ final class MinamiseViewModel: ObservableObject {
             progress = .cancelled()
         } else if batchFailedCount == 0 {
             Haptics.success()
-            progress = .succeeded(message: "\(batchCompletedCount) outputs created")
+            progress = .succeeded(
+                message: String(localized: "Outputs created") + ": \(batchCompletedCount)"
+            )
         } else {
-            progress = .succeeded(message: "\(batchCompletedCount) ok, \(batchFailedCount) failed")
+            progress = .succeeded(
+                message: "\(batchCompletedCount) " + String(localized: "ok")
+                    + ", \(batchFailedCount) " + String(localized: "failed")
+            )
         }
     }
 
@@ -755,12 +844,15 @@ final class MinamiseViewModel: ObservableObject {
             if photosCanImport.contains(ext) {
                 saveToPhotosLibrary(url, updateMainProgress: true)
             } else {
-                progress = .succeeded(message: "Photos can't import .\(ext) — choose where to save")
+                progress = .succeeded(
+                    message: String(localized: "Photos can't import") + " .\(ext) — "
+                        + String(localized: "choose where to save")
+                )
                 pendingExportURL = url
                 if jobs.count == 1 { jobs[0].resultURL = url }
             }
         case .files:
-            progress = .succeeded(message: "Choose where to save…")
+            progress = .succeeded(message: String(localized: "Choose where to save…"))
             pendingExportURL = url
             if jobs.count == 1 { jobs[0].resultURL = url }
         }
@@ -776,7 +868,8 @@ final class MinamiseViewModel: ObservableObject {
             try FileManager.default.copyItem(at: url, to: tempURL)
         } catch {
             if updateMainProgress {
-                errorMessage = "Couldn't stage file for Photos: \(error.localizedDescription)"
+                errorMessage = String(localized: "Couldn't stage file for Photos")
+                    + ": \(error.localizedDescription)"
             }
             return
         }
@@ -787,7 +880,7 @@ final class MinamiseViewModel: ObservableObject {
             guard status == .authorized || status == .limited else {
                 try? FileManager.default.removeItem(at: tempURL)
                 if updateMainProgress {
-                    self.errorMessage = "Photos access denied. Allow access in Settings → Privacy."
+                    self.errorMessage = String(localized: "Photos access denied. Allow access in Settings → Privacy.")
                 }
                 return
             }
@@ -804,14 +897,15 @@ final class MinamiseViewModel: ObservableObject {
                 try? FileManager.default.removeItem(at: tempURL)
                 if updateMainProgress {
                     self.savedToPhotos = true
-                    self.progress = .succeeded(message: "Saved to Photos ✓")
+                    self.progress = .succeeded(message: String(localized: "Saved to Photos ✓"))
                     try? FileManager.default.removeItem(at: url)
                     if self.jobs.count == 1 { self.jobs[0].resultURL = nil }
                 }
             } catch {
                 try? FileManager.default.removeItem(at: tempURL)
                 if updateMainProgress {
-                    self.errorMessage = "Couldn't save to Photos: \(error.localizedDescription)"
+                    self.errorMessage = String(localized: "Couldn't save to Photos")
+                        + ": \(error.localizedDescription)"
                 }
             }
         }

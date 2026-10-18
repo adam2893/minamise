@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreSpotlight
 import PhotosUI
 import UniformTypeIdentifiers
 import UIKit
@@ -11,10 +12,10 @@ import UIKit
 ///   - .borderedProminent for primary, .bordered for secondary.
 struct ContentView: View {
 
-    @EnvironmentObject private var viewModel: MinamiseViewModel
+    @Environment(MinamiseViewModel.self) private var viewModel
     @State private var isFileImporterPresented = false
     @State private var isFileExporterPresented = false
-    @State private var diagnosticsShareURL: URL?
+    @State private var shareItem: IdentifiableURL?
     @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
 
     /// Profiles to show based on detected media type (or strip-only for mixed batches).
@@ -48,103 +49,116 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                savingsDashboardSection
-                sourceSection
-                if !viewModel.jobs.isEmpty {
-                    batchListSection
+            form
+                .navigationTitle("Minamise")
+                .toolbar { toolbarContent }
+                .preferredColorScheme(appearanceMode.colorScheme)
+                .sheet(item: $shareItem) { item in
+                    ActivityView(items: [item.url])
                 }
-                profileSection
-                if viewModel.detectedMediaType == .video || viewModel.detectedMediaType == nil {
-                    destinationSection
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                          let url = SpotlightIndexer.fileURL(for: identifier) else { return }
+                    shareItem = IdentifiableURL(url: url)
                 }
-                if viewModel.selectedProfile.id.hasQualitySlider {
-                    qualitySection
+                .fileImporter(
+                    isPresented: $isFileImporterPresented,
+                    allowedContentTypes: MediaImporter.allowedContentTypes,
+                    allowsMultipleSelection: true
+                ) { result in
+                    switch result {
+                    case .success(let urls):
+                        viewModel.handleImportedURLs(urls)
+                    case .failure(let error):
+                        viewModel.handleImporterError(error)
+                    }
                 }
-                if viewModel.selectedProfile.id.supportsTrim && viewModel.jobs.count == 1 {
-                    trimSection
-                }
-                if viewModel.selectedProfile.id.supportsTargetSize && viewModel.jobs.count == 1 {
-                    targetSizeSection
-                }
-                if viewModel.jobs.count == 1 && !viewModel.multiOutputKinds.isEmpty {
-                    multiOutputSection
-                }
-                savingsSection
-                advancedSection
-                if viewModel.jobs.count == 1 {
-                    multiOutputToggleSection
-                }
-                batchPresetsSection
-                actionSection
-                if viewModel.isBatch {
-                    batchResultsSection
-                } else if let url = viewModel.resultURL {
-                    outputSection(url: url)
-                }
-                if let err = viewModel.errorMessage { errorSection(message: err) }
-            }
-            .navigationTitle("Minamise")
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Appearance", selection: $appearanceMode) {
-                            ForEach(AppearanceMode.allCases) { mode in
-                                Text(mode.label).tag(mode)
-                            }
+                .fileExporter(
+                    isPresented: $isFileExporterPresented,
+                    item: viewModel.pendingExportURL,
+                    contentTypes: exporterContentTypes
+                ) { result in
+                    switch result {
+                    case .success(let url):
+                        viewModel.progress = .succeeded(message: String(localized: "Saved ✓"))
+                        viewModel.resultURL = url
+                    case .failure(let error):
+                        if (error as NSError).code != NSUserCancelledError {
+                            viewModel.errorMessage = "Couldn't save: \(error.localizedDescription)"
+                            viewModel.resultURL = viewModel.pendingExportURL
                         }
-                    } label: {
-                        Image(systemName: "circle.lefthalf.filled")
-                            .accessibilityLabel("Appearance")
                     }
+                    viewModel.pendingExportURL = nil
+                }
+                .onChange(of: viewModel.profileKind) { _, _ in viewModel.recalculateEstimate() }
+                .onChange(of: viewModel.photosItems) { _, items in
+                    viewModel.importPhotos(items)
+                }
+                .onChange(of: viewModel.qualityFraction) { _, _ in viewModel.recalculateEstimate() }
+                .onChange(of: viewModel.pendingExportURL) { _, url in
+                    if url != nil { isFileExporterPresented = true }
+                }
+        }
+    }
 
-                    NavigationLink { AboutView() } label: {
-                        Image(systemName: "info.circle")
-                            .accessibilityLabel("About Minamise")
+    /// Split from the body so each section is type-checked independently.
+    private var form: some View {
+        Form {
+            savingsDashboardSection
+            sourceSection
+            if !viewModel.jobs.isEmpty {
+                batchListSection
+            }
+            profileSection
+            if !viewModel.profileKind.isStripOnly,
+               viewModel.detectedMediaType == .video || viewModel.detectedMediaType == nil {
+                destinationSection
+            }
+            if viewModel.selectedProfile.id.hasQualitySlider {
+                qualitySection
+            }
+            if viewModel.selectedProfile.id.supportsTrim && viewModel.jobs.count == 1 {
+                trimSection
+            }
+            if viewModel.selectedProfile.id.supportsTargetSize && viewModel.jobs.count == 1 {
+                targetSizeSection
+            }
+            if viewModel.jobs.count == 1 && !viewModel.multiOutputKinds.isEmpty {
+                multiOutputSection
+            }
+            savingsSection
+            advancedSection
+            if viewModel.jobs.count == 1 {
+                multiOutputToggleSection
+            }
+            batchPresetsSection
+            actionSection
+            if viewModel.isBatch || !viewModel.multiOutputResults.isEmpty {
+                batchResultsSection
+            } else if let url = viewModel.resultURL {
+                outputSection(url: url)
+            }
+            if let err = viewModel.errorMessage { errorSection(message: err) }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Menu("Appearance", systemImage: "circle.lefthalf.filled") {
+                Picker("Appearance", selection: $appearanceMode) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.label).tag(mode)
                     }
                 }
             }
-            .preferredColorScheme(appearanceMode.colorScheme)
-            .sheet(item: Binding(
-                get: { diagnosticsShareURL.map(IdentifiableURL.init) },
-                set: { diagnosticsShareURL = $0?.url }
-            )) { item in
-                ActivityView(items: [item.url])
+
+            NavigationLink {
+                AboutView()
+            } label: {
+                Label("About Minamise", systemImage: "info.circle")
             }
-            .fileImporter(
-                isPresented: $isFileImporterPresented,
-                allowedContentTypes: MediaImporter.allowedContentTypes,
-                allowsMultipleSelection: true
-            ) { result in
-                switch result {
-                case .success(let urls):
-                    viewModel.handleImportedURLs(urls)
-                case .failure(let error):
-                    viewModel.handleImporterError(error)
-                }
-            }
-            .fileExporter(
-                isPresented: $isFileExporterPresented,
-                item: viewModel.pendingExportURL,
-                contentTypes: exporterContentTypes
-            ) { result in
-                switch result {
-                case .success(let url):
-                    viewModel.progress = .succeeded(message: "Saved ✓")
-                    viewModel.resultURL = url
-                case .failure(let error):
-                    if (error as NSError).code != NSUserCancelledError {
-                        viewModel.errorMessage = "Couldn't save: \(error.localizedDescription)"
-                        viewModel.resultURL = viewModel.pendingExportURL
-                    }
-                }
-                viewModel.pendingExportURL = nil
-            }
-            .onChange(of: viewModel.profileKind) { _, _ in viewModel.recalculateEstimate() }
-            .onChange(of: viewModel.qualityFraction) { _, _ in viewModel.recalculateEstimate() }
-            .onChange(of: viewModel.pendingExportURL) { _, url in
-                if url != nil { isFileExporterPresented = true }
-            }
+            .labelStyle(.iconOnly)
         }
     }
 
@@ -169,21 +183,15 @@ struct ContentView: View {
 
     private var savingsDashboardSection: some View {
         Section {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Total saved")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(viewModel.totalSavedDisplay)
-                        .font(.title2.bold())
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    SavingsMetric(title: "Total saved", value: viewModel.totalSavedDisplay)
+                    Spacer(minLength: 24)
+                    SavingsMetric(title: "Files minamised", value: "\(viewModel.totalFilesDisplay)")
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Files minamised")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("\(viewModel.totalFilesDisplay)")
-                        .font(.title2.bold())
+                VStack(alignment: .leading, spacing: 8) {
+                    SavingsMetric(title: "Total saved", value: viewModel.totalSavedDisplay)
+                    SavingsMetric(title: "Files minamised", value: "\(viewModel.totalFilesDisplay)")
                 }
             }
         } header: {
@@ -194,11 +202,9 @@ struct ContentView: View {
     // MARK: Destination section
 
     private var destinationSection: some View {
-        Section {
-            Picker("Destination", selection: Binding(
-                get: { viewModel.destination },
-                set: { viewModel.applyDestination($0) }
-            )) {
+        @Bindable var viewModel = viewModel
+        return Section {
+            Picker("Destination", selection: $viewModel.selectedDestination) {
                 ForEach(Destination.allCases) { dest in
                     Text(dest.displayName).tag(dest)
                 }
@@ -211,7 +217,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
 
             if viewModel.destination.maxResolution > 0 {
-                Label("Max resolution: \(viewModel.destination.maxResolution)p", systemImage: "aspectratio")
+                Label(String(localized: "Max resolution") + ": \(viewModel.destination.maxResolution)p", systemImage: "aspectratio")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -223,7 +229,8 @@ struct ContentView: View {
     // MARK: Trim section
 
     private var trimSection: some View {
-        Section {
+        @Bindable var viewModel = viewModel
+        return Section {
             VStack(spacing: 8) {
                 HStack {
                     Text("Start")
@@ -242,7 +249,7 @@ struct ContentView: View {
                     Text("End")
                         .font(.caption)
                     Spacer()
-                    Text(viewModel.trimEnd > 0 ? formatTime(viewModel.trimEnd) : "End")
+                    Text(viewModel.trimEnd > 0 ? formatTime(viewModel.trimEnd) : String(localized: "End"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -251,9 +258,15 @@ struct ContentView: View {
                 }
                 .disabled(viewModel.isEncoding || (viewModel.durationSeconds ?? 0) == 0)
 
+                if viewModel.trimEnd > 0 && viewModel.trimEnd <= viewModel.trimStart {
+                    Label("Trim end must be after the start.", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+
                 if viewModel.trimStart > 0 || viewModel.trimEnd > 0 {
                     HStack {
-                        Label("Trimmed: \(formatTime(viewModel.trimStart)) – \(viewModel.trimEnd > 0 ? formatTime(viewModel.trimEnd) : "end")",
+                        Label(String(localized: "Trimmed") + ": \(formatTime(viewModel.trimStart)) – \(viewModel.trimEnd > 0 ? formatTime(viewModel.trimEnd) : String(localized: "end"))",
                               systemImage: "scissors")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -275,11 +288,9 @@ struct ContentView: View {
     // MARK: Target size section
 
     private var targetSizeSection: some View {
-        Section {
-            Toggle(isOn: Binding(
-                get: { viewModel.targetFileSizeMB > 0 },
-                set: { viewModel.targetFileSizeMB = $0 ? 10 : 0 }
-            )) {
+        @Bindable var viewModel = viewModel
+        return Section {
+            Toggle(isOn: $viewModel.targetSizeEnabled) {
                 Label("Target File Size", systemImage: "target")
             }
             .disabled(viewModel.isEncoding)
@@ -288,7 +299,7 @@ struct ContentView: View {
                 HStack {
                     Slider(value: $viewModel.targetFileSizeMB, in: 1...100, step: 1)
                         .disabled(viewModel.isEncoding)
-                    Text(String(format: "%.0f MB", viewModel.targetFileSizeMB))
+                    Text("\(viewModel.targetFileSizeMB, format: .number.precision(.fractionLength(0))) MB")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(width: 50)
@@ -318,7 +329,7 @@ struct ContentView: View {
                         HStack {
                             Text(preset.name)
                             Spacer()
-                            Text(preset.destination)
+                            Text(Destination(rawValue: preset.destination)?.displayName ?? preset.destination)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -346,9 +357,7 @@ struct ContentView: View {
     }
 
     private func formatTime(_ seconds: Double) -> String {
-        let m = Int(seconds) / 60
-        let s = Int(seconds) % 60
-        return "\(m):\(String(format: "%02d", s))"
+        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
     }
 
     // MARK: Multi-output
@@ -391,7 +400,8 @@ struct ContentView: View {
     // MARK: Source section
 
     private var sourceSection: some View {
-        Section {
+        @Bindable var viewModel = viewModel
+        return Section {
             if viewModel.jobs.isEmpty {
                 Text("Choose one or more videos, photos, or audio files.")
                     .font(.footnote)
@@ -412,21 +422,48 @@ struct ContentView: View {
                 }
             }
 
-            HStack(spacing: 12) {
-                Button(viewModel.jobs.isEmpty ? "Choose Files…" : "Add Files…") {
-                    isFileImporterPresented = true
-                }
-                .buttonStyle(.bordered)
-                .disabled(viewModel.isEncoding)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    Button(viewModel.jobs.isEmpty
+                        ? String(localized: "Choose Files…")
+                        : String(localized: "Add Files…")) {
+                        isFileImporterPresented = true
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isEncoding)
 
-                PhotosPicker(
-                    viewModel.jobs.isEmpty ? "From Photos…" : "Add Photos…",
-                    selection: $viewModel.photosItems,
-                    maxSelectionCount: 50,
-                    matching: MediaImporter.photosFilter
-                )
-                .buttonStyle(.bordered)
-                .disabled(viewModel.isEncoding)
+                    PhotosPicker(
+                        viewModel.jobs.isEmpty
+                            ? String(localized: "From Photos…")
+                            : String(localized: "Add Photos…"),
+                        selection: $viewModel.photosItems,
+                        maxSelectionCount: 50,
+                        matching: MediaImporter.photosFilter
+                    )
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isEncoding)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Button(viewModel.jobs.isEmpty
+                        ? String(localized: "Choose Files…")
+                        : String(localized: "Add Files…")) {
+                        isFileImporterPresented = true
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isEncoding)
+
+                    PhotosPicker(
+                        viewModel.jobs.isEmpty
+                            ? String(localized: "From Photos…")
+                            : String(localized: "Add Photos…"),
+                        selection: $viewModel.photosItems,
+                        maxSelectionCount: 50,
+                        matching: MediaImporter.photosFilter
+                    )
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isEncoding)
+                }
             }
 
             if !viewModel.jobs.isEmpty {
@@ -452,7 +489,7 @@ struct ContentView: View {
                         Text(job.displayName)
                             .lineLimit(1)
                         HStack(spacing: 8) {
-                            Text(job.statusLabel)
+                            Label(job.statusLabel, systemImage: statusIcon(job.status))
                                 .font(.caption)
                                 .foregroundStyle(statusColor(job.status))
                             if let bytes = job.sourceBytes {
@@ -467,7 +504,7 @@ struct ContentView: View {
                         }
                         if let err = job.errorMessage {
                             Text(err)
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                         }
@@ -498,14 +535,22 @@ struct ContentView: View {
         }
     }
 
+    private func statusIcon(_ status: BatchJob.Status) -> String {
+        switch status {
+        case .pending: return "clock"
+        case .running: return "arrow.triangle.2.circlepath"
+        case .succeeded: return "checkmark.circle"
+        case .failed: return "xmark.octagon"
+        case .cancelled: return "minus.circle"
+        }
+    }
+
     // MARK: Profile section
 
     private var profileSection: some View {
-        Section("Minamise Profile") {
-            Picker("Profile", selection: Binding(
-                get: { viewModel.profileKind },
-                set: { viewModel.didSelectProfile($0) }
-            )) {
+        @Bindable var viewModel = viewModel
+        return Section("Minamise Profile") {
+            Picker("Profile", selection: $viewModel.selectedKind) {
                 let kinds = availableKinds
                 let videoKinds = kinds.filter { $0.mediaType == .video && !$0.isUniversal }
                 let audioKinds = kinds.filter { $0.mediaType == .audio && !$0.isUniversal }
@@ -540,6 +585,16 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
+            if viewModel.profileKind.isStripOnly, viewModel.detectedMediaType == .image {
+                Label(
+                    "Images are re-encoded to remove metadata. PNG, JPEG and HEIC keep their format; RAW, TIFF, GIF and other formats are saved as HEIC.",
+                    systemImage: "info.circle"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, 2)
+            }
+
             if viewModel.profileKind == .nextGenWeb {
                 Label(
                     "Software-only encoding. Expect 1–3 minutes per minute of video and significant battery drain.",
@@ -555,7 +610,8 @@ struct ContentView: View {
     // MARK: Quality section
 
     private var qualitySection: some View {
-        Section("Quality") {
+        @Bindable var viewModel = viewModel
+        return Section("Quality") {
             VStack(spacing: 6) {
                 Slider(value: $viewModel.qualityFraction, in: 0...1) {
                     Text("Compression")
@@ -610,7 +666,8 @@ struct ContentView: View {
     // MARK: Advanced section
 
     private var advancedSection: some View {
-        Section {
+        @Bindable var viewModel = viewModel
+        return Section {
             DisclosureGroup {
                 if !viewModel.profileKind.isStripOnly {
                     Toggle(isOn: $viewModel.stripMetadata) {
@@ -645,7 +702,7 @@ struct ContentView: View {
                     if viewModel.isEncoding {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text(viewModel.isBatch ? "Batch running…" : "Minamising…")
+                            Text(viewModel.isBatch ? String(localized: "Batch running…") : String(localized: "Minamising…"))
                         }
                         .frame(maxWidth: .infinity)
                     } else {
@@ -685,9 +742,13 @@ struct ContentView: View {
 
     private var actionButtonTitle: String {
         if viewModel.profileKind.isStripOnly {
-            return viewModel.isBatch ? "Strip Metadata (\(viewModel.jobCount))" : "Strip Metadata"
+            return viewModel.isBatch
+                ? String(localized: "Strip Metadata") + " (\(viewModel.jobCount))"
+                : String(localized: "Strip Metadata")
         }
-        return viewModel.isBatch ? "Start Batch (\(viewModel.jobCount))" : "Start Minamising"
+        return viewModel.isBatch
+            ? String(localized: "Start Batch") + " (\(viewModel.jobCount))"
+            : String(localized: "Start Minamising")
     }
 
     // MARK: Output & Error sections
@@ -695,7 +756,7 @@ struct ContentView: View {
     private func outputSection(url: URL) -> some View {
         Section("Output") {
             LabeledContent("File", value: url.lastPathComponent)
-            if let outputSize = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64,
+            if let outputSize = viewModel.resultBytes,
                let inputSize = viewModel.jobs.first?.sourceBytes, inputSize > 0 {
                 LabeledContent("Original size",
                     value: ByteCountFormatter.string(fromByteCount: inputSize, countStyle: .file))
@@ -704,13 +765,19 @@ struct ContentView: View {
                 let saved = inputSize - outputSize
                 let pct = saved * 100 / max(inputSize, 1)
                 if saved > 0 {
-                    Label("Saved \(ByteCountFormatter.string(fromByteCount: saved, countStyle: .file)) (\(pct)%)",
-                          systemImage: "arrow.down.circle")
-                        .foregroundStyle(.green)
+                    Label(
+                        ByteCountFormatter.string(fromByteCount: saved, countStyle: .file)
+                            + " " + String(localized: "saved") + " (\(pct)%)",
+                        systemImage: "arrow.down.circle"
+                    )
+                    .foregroundStyle(.green)
                 } else if saved < 0 {
-                    Label("\(-pct)% larger (try moving quality slider toward Smallest)",
-                          systemImage: "arrow.up.circle")
-                        .foregroundStyle(.orange)
+                    Label(
+                        "\(-pct)% " + String(localized: "larger")
+                            + " (" + String(localized: "try moving quality slider toward Smallest") + ")",
+                        systemImage: "arrow.up.circle"
+                    )
+                    .foregroundStyle(.orange)
                 }
             }
 
@@ -739,7 +806,7 @@ struct ContentView: View {
 
     private var batchResultsSection: some View {
         Section("Batch Results") {
-            let succeeded = viewModel.jobs.filter { $0.status == .succeeded && $0.resultURL != nil }
+            let succeeded = viewModel.batchResults
             if succeeded.isEmpty {
                 Text("No completed outputs yet.")
                     .font(.footnote)
@@ -752,13 +819,14 @@ struct ContentView: View {
                                 .lineLimit(1)
                             Spacer()
                             ShareLink(item: url) {
-                                Image(systemName: "square.and.arrow.up")
+                                Label("Share", systemImage: "square.and.arrow.up")
                             }
+                            .labelStyle(.iconOnly)
                             .buttonStyle(.bordered)
                         }
                     }
                 }
-                Text("\(succeeded.count) ready · \(viewModel.batchFailedCount) failed")
+                Text("\(succeeded.count) " + String(localized: "ready") + " · \(viewModel.batchFailedCount) " + String(localized: "failed"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -776,7 +844,7 @@ struct ContentView: View {
                     Spacer()
                 }
 
-                HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 10) {
                     Button {
                         UIPasteboard.general.string = message
                     } label: {
@@ -794,7 +862,9 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
 
                     Button {
-                        diagnosticsShareURL = try? viewModel.makeDiagnosticsFile()
+                        if let url = try? viewModel.makeDiagnosticsFile() {
+                            shareItem = IdentifiableURL(url: url)
+                        }
                     } label: {
                         Label("Share", systemImage: "square.and.arrow.up")
                             .font(.caption)
@@ -811,155 +881,7 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Share helpers
-
-private struct IdentifiableURL: Identifiable {
-    let url: URL
-    var id: String { url.path }
-}
-
-/// Thin UIActivityViewController wrapper for exporting the diagnostics file.
-private struct ActivityView: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
-}
-
-// MARK: - Appearance mode
-
-enum AppearanceMode: String, CaseIterable, Identifiable {
-    case system
-    case light
-    case dark
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .system: return "System"
-        case .light:  return "Light"
-        case .dark:   return "Dark"
-        }
-    }
-
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light:  return .light
-        case .dark:   return .dark
-        }
-    }
-}
-
-// MARK: - About (proprietary app + LGPL third-party notice)
-
-struct AboutView: View {
-    @State private var copiedDiagnostics = false
-    @State private var diagnosticsShareURL: URL?
-
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent("Version", value: "\(AppInfo.shortVersion) (\(AppInfo.buildNumber))")
-                LabeledContent("License", value: AppInfo.licenseShort)
-                Text(AppInfo.copyright)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Minamise")
-            }
-
-            Section {
-                NavigationLink {
-                    PrivacyPolicyView()
-                } label: {
-                    Label("Privacy Policy", systemImage: "hand.raised")
-                }
-                Link(destination: AppInfo.privacyPolicyURL) {
-                    Label("Privacy Policy (web)", systemImage: "safari")
-                }
-                Link(destination: AppInfo.supportURL) {
-                    Label("Support website", systemImage: "questionmark.circle")
-                }
-                Link(destination: AppInfo.supportEmailURL) {
-                    Label("Email support", systemImage: "envelope")
-                }
-            } header: {
-                Text("Legal & Help")
-            } footer: {
-                Text("Privacy and support open in Safari. Email opens your mail app.")
-            }
-
-            Section {
-                NavigationLink {
-                    SupportView()
-                } label: {
-                    Label("Support development", systemImage: "heart")
-                }
-                Text("Optional tips only. All features stay free.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Tip jar")
-            }
-
-            Section {
-                LabeledContent("Events logged", value: "\(Diagnostics.shared.entryCount)")
-
-                Button {
-                    diagnosticsShareURL = try? Diagnostics.shared.exportReportFile()
-                } label: {
-                    Label("Export Diagnostics", systemImage: "square.and.arrow.up")
-                }
-
-                Button {
-                    UIPasteboard.general.string = Diagnostics.shared.exportReport()
-                    copiedDiagnostics = true
-                } label: {
-                    Label(
-                        copiedDiagnostics ? "Copied" : "Copy Diagnostics",
-                        systemImage: copiedDiagnostics ? "checkmark" : "doc.on.clipboard"
-                    )
-                }
-
-                Button(role: .destructive) {
-                    Diagnostics.shared.clear()
-                    copiedDiagnostics = false
-                } label: {
-                    Label("Clear Diagnostics", systemImage: "trash")
-                }
-            } header: {
-                Text("Diagnostics")
-            } footer: {
-                Text("Local only — never uploaded automatically. Reports include device info, encode settings, and redacted error logs. No media files or full paths.")
-            }
-
-            Section {
-                Text(AppInfo.thirdPartyNotice)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Link(destination: AppInfo.ffmpegKitSourceURL) {
-                    LabeledContent("FFmpegKit source", value: AppInfo.ffmpegKitSourceDisplay)
-                }
-            } header: {
-                Text("Third-Party")
-            }
-        }
-        .navigationTitle("About")
-        .sheet(item: Binding(
-            get: { diagnosticsShareURL.map(IdentifiableURL.init) },
-            set: { diagnosticsShareURL = $0?.url }
-        )) { item in
-            ActivityView(items: [item.url])
-        }
-    }
-}
-
 #Preview {
     ContentView()
-        .environmentObject(MinamiseViewModel())
+        .environment(MinamiseViewModel())
 }

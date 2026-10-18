@@ -23,14 +23,21 @@ enum MediaImporter {
     // MARK: - Files app importer
 
     /// Copy a security-scoped URL into Documents, releasing the scope on return.
+    /// Copies on a background executor — large videos must not block the UI.
     @discardableResult
-    static func stage(_ source: URL) throws -> URL {
+    static func stage(_ source: URL) async throws -> URL {
+        try await Task.detached(priority: .userInitiated) {
+            try stageSynchronously(source)
+        }.value
+    }
+
+    private static func stageSynchronously(_ source: URL) throws -> URL {
         let didStart = source.startAccessingSecurityScopedResource()
         defer {
             if didStart { source.stopAccessingSecurityScopedResource() }
         }
 
-        let docs = try documentsDirectory()
+        let docs = URL.documentsDirectory
         let ext = source.pathExtension.isEmpty ? "bin" : source.pathExtension
         let stagedURL = docs.appendingPathComponent("input-\(UUID().uuidString).\(ext)")
 
@@ -58,8 +65,7 @@ enum MediaImporter {
             return nil
         }
 
-        let docs = (try? documentsDirectory())
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let docs = URL.documentsDirectory
 
         let ext: String
         if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
@@ -83,12 +89,17 @@ enum MediaImporter {
 
     // MARK: - Output URL builder
 
-    static func outputURL(for profile: EncodingProfile, source: URL? = nil) -> URL {
-        let docs = (try? documentsDirectory())
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+    static func outputURL(
+        for profile: EncodingProfile,
+        source: URL? = nil,
+        forcedExtension: String? = nil
+    ) -> URL {
+        let docs = URL.documentsDirectory
         let baseName = "minamised-\(UUID().uuidString.prefix(8))"
         let ext: String
-        if profile.outputExtension == "*", let source {
+        if let forcedExtension, !forcedExtension.isEmpty {
+            ext = forcedExtension
+        } else if profile.outputExtension == "*", let source {
             ext = source.pathExtension.isEmpty ? "bin" : source.pathExtension
         } else if profile.outputExtension == "*" {
             ext = "bin"
@@ -100,6 +111,27 @@ enum MediaImporter {
 
     /// Pure media-type detection from path extension + UTType (shared with batch jobs / tests).
     enum MediaTypeDetector {
+        /// RAW camera containers (Apple ProRAW included).
+        static let rawExtensions: Set<String> = [
+            "dng", "raw", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw",
+            "nrw", "kdc", "dcr", "erf", "mrw", "rwl", "srf", "sr2",
+        ]
+
+        static func isRAW(_ url: URL) -> Bool {
+            rawExtensions.contains(url.pathExtension.lowercased())
+        }
+
+        /// Concrete output extension for a metadata-only image rewrite.
+        /// RAW and containers ImageIO can't write are converted to HEIC.
+        static func stripOnlyImageExtension(for url: URL) -> String {
+            switch url.pathExtension.lowercased() {
+            case "png": return "png"
+            case "jpg", "jpeg": return "jpg"
+            case "heic", "heif": return "heic"
+            default: return "heic"
+            }
+        }
+
         static func detect(_ url: URL) -> EncodingProfile.MediaType? {
             let ext = url.pathExtension.lowercased()
             let videoExts: Set<String> = [
@@ -109,11 +141,9 @@ enum MediaImporter {
                 "mp3", "wav", "aac", "m4a", "flac", "ogg", "opus", "wma", "aiff", "aif", "caf",
             ]
             // Includes Apple ProRAW (.dng) and common camera RAW containers.
-            let imageExts: Set<String> = [
+            let imageExts = rawExtensions.union([
                 "jpg", "jpeg", "png", "heic", "heif", "webp", "bmp", "gif", "tiff", "tif",
-                "dng", "raw", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw",
-                "nrw", "kdc", "dcr", "erf", "mrw", "rwl", "srf", "sr2",
-            ]
+            ])
             if videoExts.contains(ext) { return .video }
             if audioExts.contains(ext) { return .audio }
             if imageExts.contains(ext) { return .image }
@@ -133,23 +163,25 @@ enum MediaImporter {
     /// Remove old staged input files and output files from Documents.
     /// Called on app launch to prevent the sandbox from growing unbounded.
     static func cleanupStaleFiles() {
-        let docs = (try? documentsDirectory())
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let docs = URL.documentsDirectory
 
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: docs,
             includingPropertiesForKeys: [.creationDateKey]
         ) else { return }
 
-        let cutoff = Date().addingTimeInterval(-3600)  // 1 hour ago
+        // Staged inputs can go after an hour; results stay a week so the user has
+        // time to share them after a relaunch.
+        let inputCutoff = Date.now.addingTimeInterval(-3600)
+        let outputCutoff = Date.now.addingTimeInterval(-7 * 86_400)
         for url in entries {
             let name = url.lastPathComponent
-            guard name.hasPrefix("input-")
-                    || name.hasPrefix("minamised-")
-                    || name.hasPrefix("photos-") else { continue }
-            if let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
-               date < cutoff {
+            let isOutput = name.hasPrefix("minamised-")
+            guard isOutput || name.hasPrefix("input-") || name.hasPrefix("photos-") else { continue }
+            guard let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate else { continue }
+            if date < (isOutput ? outputCutoff : inputCutoff) {
                 try? FileManager.default.removeItem(at: url)
+                SpotlightIndexer.remove(identifier: name)
             }
         }
     }
@@ -166,11 +198,12 @@ enum MediaImporter {
         var savedBytes: Int64 { currentBytes - estimatedBytes }
         var savingsDisplay: String {
             if savingsPercent > 0 {
-                return "~\(savingsPercent)% smaller (\(ByteCountFormatter.string(fromByteCount: savedBytes, countStyle: .file)))"
+                return "~\(savingsPercent)% " + String(localized: "smaller")
+                    + " (\(ByteCountFormatter.string(fromByteCount: savedBytes, countStyle: .file)))"
             } else if savingsPercent < 0 {
-                return "~\(-savingsPercent)% larger"
+                return "~\(-savingsPercent)% " + String(localized: "larger")
             } else {
-                return "Similar size"
+                return String(localized: "Similar size")
             }
         }
     }
@@ -224,18 +257,9 @@ enum MediaImporter {
 
     // MARK: - Private helpers
 
-    private static func documentsDirectory() throws -> URL {
-        try FileManager.default.url(
-            for: .documentDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
-    }
-
     /// Stage a received transfer file into Documents with a stable prefix.
     fileprivate static func stageReceivedFile(_ received: URL, preferredExtension: String?) throws -> URL {
-        let docs = try documentsDirectory()
+        let docs = URL.documentsDirectory
         let ext: String
         if let preferredExtension, !preferredExtension.isEmpty {
             ext = preferredExtension

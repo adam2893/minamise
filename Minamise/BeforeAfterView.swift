@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 /// Swipe-to-compare before/after image viewer.
 /// Shows the original on the left and the minamised result on the right,
@@ -63,10 +64,23 @@ struct BeforeAfterView: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let frac = value.location.x / geo.size.width
+                        let frac = value.location.x / max(geo.size.width, 1)
                         sliderPosition = max(0.05, min(0.95, frac))
                     }
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Comparison position")
+            .accessibilityValue("\(Int(sliderPosition * 100)) percent original")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment:
+                    sliderPosition = min(0.95, sliderPosition + 0.1)
+                case .decrement:
+                    sliderPosition = max(0.05, sliderPosition - 0.1)
+                @unknown default:
+                    break
+                }
+            }
         }
         .task { await loadImages() }
     }
@@ -79,12 +93,30 @@ struct BeforeAfterView: View {
     }
 
     private func loadImages() async {
-        if let data = try? Data(contentsOf: originalURL) {
-            originalImage = UIImage(data: data)
+        let urls = (originalURL, minamisedURL)
+        let (original, minamised) = await Task.detached(priority: .userInitiated) {
+            (Self.thumbnail(for: urls.0), Self.thumbnail(for: urls.1))
+        }.value
+        originalImage = original
+        minamisedImage = minamised
+    }
+
+    /// Downsampled preview: decoding full-resolution (often RAW) images on the
+    /// main actor can spike memory and stall the UI.
+    private nonisolated static func thumbnail(for url: URL) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions) else {
+            return nil
         }
-        if let data = try? Data(contentsOf: minamisedURL) {
-            minamisedImage = UIImage(data: data)
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 2048,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
         }
+        return UIImage(cgImage: image)
     }
 }
 

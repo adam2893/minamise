@@ -57,4 +57,38 @@ final class MediaTypeDetectionTests: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp/sample")
         XCTAssertNil(MinamiseViewModel.detectMediaType(url))
     }
+
+    func testRAWExtensions() {
+        for ext in ["dng", "raw", "cr2", "nef", "arw", "rw2", "pef"] {
+            XCTAssertTrue(
+                MediaImporter.MediaTypeDetector.isRAW(URL(fileURLWithPath: "/tmp/sample.\(ext)")),
+                "Expected RAW for .\(ext)"
+            )
+        }
+        XCTAssertFalse(
+            MediaImporter.MediaTypeDetector.isRAW(URL(fileURLWithPath: "/tmp/sample.heic"))
+        )
+    }
+
+    func testStripOnlyImageOutputExtension() {
+        XCTAssertEqual(
+            MediaImporter.MediaTypeDetector.stripOnlyImageExtension(for: URL(fileURLWithPath: "/tmp/a.jpg")),
+            "jpg"
+        )
+        XCTAssertEqual(
+            MediaImporter.MediaTypeDetector.stripOnlyImageExtension(for: URL(fileURLWithPath: "/tmp/a.png")),
+            "png"
+        )
+        XCTAssertEqual(
+            MediaImporter.MediaTypeDetector.stripOnlyImageExtension(for: URL(fileURLWithPath: "/tmp/a.heic")),
+            "heic"
+        )
+        for ext in ["dng", "tiff", "gif", "bmp", "webp"] {
+            XCTAssertEqual(
+                MediaImporter.MediaTypeDetector.stripOnlyImageExtension(for: URL(fileURLWithPath: "/tmp/a.\(ext)")),
+                "heic",
+                "Expected HEIC conversion for .\(ext)"
+            )
+        }
+    }
 }

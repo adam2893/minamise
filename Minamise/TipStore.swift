@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import StoreKit
 
 /// Optional tips that support development only.
@@ -6,7 +7,8 @@ import StoreKit
 /// **No feature unlocks.** Purchases never change encoding, profiles, limits,
 /// or any other app capability. Tips are consumable IAPs (can tip more than once).
 @MainActor
-final class TipStore: ObservableObject {
+@Observable
+final class TipStore {
 
     /// Product IDs — create matching **Consumable** IAPs in App Store Connect.
     static let productIDs: [String] = [
@@ -15,12 +17,13 @@ final class TipStore: ObservableObject {
         "com.adamnewbold.minamise.tip.large",
     ]
 
-    @Published private(set) var products: [Product] = []
-    @Published private(set) var isLoading = false
-    @Published var statusMessage: String?
-    @Published var errorMessage: String?
+    private(set) var products: [Product] = []
+    private(set) var isLoading = false
+    var statusMessage: String?
+    var errorMessage: String?
 
-    private var updatesTask: Task<Void, Never>?
+    @ObservationIgnored
+    nonisolated(unsafe) private var updatesTask: Task<Void, Never>?
 
     init() {
         updatesTask = Task { await listenForTransactions() }
@@ -43,10 +46,10 @@ final class TipStore: ObservableObject {
                 storeProducts.first { $0.id == id }
             }
             if products.isEmpty {
-                errorMessage = "Tips aren’t available right now. Try again later."
+                errorMessage = String(localized: "Tips aren’t available right now. Try again later.")
             }
         } catch {
-            errorMessage = "Couldn’t load tips: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn’t load tips") + ": \(error.localizedDescription)"
             products = []
         }
     }
@@ -65,16 +68,16 @@ final class TipStore: ObservableObject {
                 let transaction = try checkVerified(verification)
                 // Consumable tip — finish so it can be bought again.
                 await transaction.finish()
-                statusMessage = "Thank you for supporting Minamise."
+                statusMessage = String(localized: "Thank you for supporting Minamise.")
             case .userCancelled:
                 break
             case .pending:
-                statusMessage = "Purchase is pending approval."
+                statusMessage = String(localized: "Purchase is pending approval.")
             @unknown default:
                 break
             }
         } catch {
-            errorMessage = "Purchase failed: \(error.localizedDescription)"
+            errorMessage = String(localized: "Purchase failed") + ": \(error.localizedDescription)"
         }
     }
 
