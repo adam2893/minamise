@@ -148,6 +148,7 @@ final class MinamiseViewModel {
     private let encodeLifecycle = EncodeLifecycle()
     var durationSeconds: Double?
     var sourcePixelSize: CGSize?
+    var sourceHDR: HDRKind?
 
     init() {
         if let raw = UserDefaults.standard.string(forKey: SaveDestination.storageKey),
@@ -508,6 +509,7 @@ final class MinamiseViewModel {
         if jobs.isEmpty {
             durationSeconds = nil
             sourcePixelSize = nil
+            sourceHDR = nil
             sizeEstimate = nil
         }
     }
@@ -533,6 +535,7 @@ final class MinamiseViewModel {
     private func loadDurationForFirstJob() {
         durationSeconds = nil
         sourcePixelSize = nil
+        sourceHDR = nil
         guard let url = jobs.first?.sourceURL else { return }
         Task {
             let asset = AVURLAsset(url: url)
@@ -547,6 +550,10 @@ final class MinamiseViewModel {
                    let transform = try? await track.load(.preferredTransform) {
                     let rect = CGRect(origin: .zero, size: size).applying(transform)
                     sourcePixelSize = CGSize(width: abs(rect.width), height: abs(rect.height))
+
+                    if let formats = try? await track.load(.formatDescriptions) {
+                        sourceHDR = HDRDetector.kind(for: formats)
+                    }
                 }
             } catch {}
             recalculateEstimate()

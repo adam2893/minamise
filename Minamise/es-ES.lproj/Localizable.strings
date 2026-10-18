@@ -330,3 +330,5 @@
 "Photos imports save to Photos; Files imports ask where to save." = "Los elementos de Fotos se guardan en Fotos; los de Archivos preguntan dónde guardar.";
 "Save photos and videos to Photos automatically. Originals are untouched. Audio still asks where to save." = "Las fotos y videos se guardan automáticamente en Fotos. Los originales no se modifican. El audio sigue preguntando dónde guardar.";
 "Ask where to save each result. Files remembers your last folder." = "Pregunta dónde guardar cada resultado. Archivos recuerda tu última carpeta.";
+"HDR source (%@). Re-encoding may flatten it to SDR. Use Strip Metadata Only to preserve HDR." = "Origen HDR (%@). Recodificar puede convertirlo a SDR. Usa Solo eliminar metadatos para conservar HDR.";
+"HDR source (%@). Strip Metadata Only preserves HDR." = "Origen HDR (%@). Solo eliminar metadatos conserva HDR.";

@@ -79,6 +79,7 @@
 		95AF963B3AFC76B3AE535513 /* ActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6141A9307682DEDC79C18DC5 /* ActionBar.swift */; };
 		97804584336199FE335D1D60 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 67CAD39B34F05C3EE4CDFB08 /* PrivacyInfo.xcprivacy */; };
 		97E686E0064B2BC9DEEF9EDE /* LibraryCleanerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 521A7603FFF37F2487FD2F0A /* LibraryCleanerView.swift */; };
+		9B3108E8C1757FA86B4CE32E /* HDRDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 808CB9BE47098D39F126BE2C /* HDRDetector.swift */; };
 		9BD3586C676EABD35FBB9B92 /* MinamisePreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1623A1A09671D306F1EC8AAA /* MinamisePreset.swift */; };
 		9DA726205F55A1DC37F89993 /* libswresample.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = E5BE3E193578442AEE5DBC4C /* libswresample.xcframework */; };
 		9DB76DD9CE1FAF5474F53718 /* MediaEncoderProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBEC1B5CB317BC601CE64E4A /* MediaEncoderProtocol.swift */; };
@@ -99,6 +100,7 @@
 		CC27AD5D746C71A50884E994 /* EncodingProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA9C68CC9116ED0428FB7A3 /* EncodingProfileTests.swift */; };
 		CDB35A8168E3801347E4E914 /* PhotoLibraryAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CA54C2B00130C6BEBE95C96 /* PhotoLibraryAuth.swift */; };
 		D6B4F5D7DA92C8FC93EB6A60 /* LibraryCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF16B73FAD303EDD14F61ED /* LibraryCandidate.swift */; };
+		DA009E5E577AC5702D130B44 /* HDRDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F8CB00E9051ADEABE10415 /* HDRDetectorTests.swift */; };
 		DD14AC77211E6CF656CFEF8F /* LimitedLibraryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F092654A630D573EA3150C /* LimitedLibraryPicker.swift */; };
 		DDC529241CE35FBA5825088F /* ImageIOTranscoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B988BB130CB30FD0BCF1125 /* ImageIOTranscoder.swift */; };
 		DE4C25F9F1ED13F1A9C02BC4 /* SharedImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0305DDCD68BA70A986DA3088 /* SharedImportTests.swift */; };
@@ -234,6 +236,7 @@
 		76F092654A630D573EA3150C /* LimitedLibraryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitedLibraryPicker.swift; sourceTree = "<group>"; };
 		7ABB1EC91AE40DA22368AF4B /* SupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportView.swift; sourceTree = "<group>"; };
 		7C4DDB6B47B16C904A8A7B3F /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = "es-ES.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		808CB9BE47098D39F126BE2C /* HDRDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HDRDetector.swift; sourceTree = "<group>"; };
 		85D690F6EA7A5DFA2F2AD537 /* SaveDestinationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveDestinationTests.swift; sourceTree = "<group>"; };
 		87517762AC25458B07E52B74 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyView.swift; sourceTree = "<group>"; };
 		8793538C928E5049C62822DD /* SizeEstimateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizeEstimateTests.swift; sourceTree = "<group>"; };
@@ -257,6 +260,7 @@
 		B107681C67FBA408A6E4E9AC /* MinamiseFileIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinamiseFileIntent.swift; sourceTree = "<group>"; };
 		B3D0E88FDBBB23563F525267 /* libavfilter.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = libavfilter.xcframework; path = Vendor/libavfilter.xcframework; sourceTree = "<group>"; };
 		B625E46B7623F5C8E0733FBB /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		B6F8CB00E9051ADEABE10415 /* HDRDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HDRDetectorTests.swift; sourceTree = "<group>"; };
 		BDADBF19BBA1E2853F5F81C0 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		C0F64E587662D0A0FC389AFC /* MinamiseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinamiseApp.swift; sourceTree = "<group>"; };
 		C7C31A9F4BF34F6EBA3CDB12 /* HardwareEncoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareEncoderTests.swift; sourceTree = "<group>"; };
@@ -324,6 +328,7 @@
 				4D1B85EFD38B53BC3E21C927 /* FFmpegEngine.swift */,
 				281591B56779CA4CB9F183C8 /* Haptics.swift */,
 				05770C911A56D5A8B42748DA /* HardwareEncoder.swift */,
+				808CB9BE47098D39F126BE2C /* HDRDetector.swift */,
 				5B988BB130CB30FD0BCF1125 /* ImageIOTranscoder.swift */,
 				C919B2886DD2BE3B773B23F7 /* Info.plist */,
 				1361B6290353E19E4BC03C7C /* Localizable.strings */,
@@ -423,6 +428,7 @@
 				38EA531AE88B62B13479CCC0 /* EncodingProgressTests.swift */,
 				160CB8ED9705CD58D9DA2C2D /* FFmpegCommandTests.swift */,
 				C7C31A9F4BF34F6EBA3CDB12 /* HardwareEncoderTests.swift */,
+				B6F8CB00E9051ADEABE10415 /* HDRDetectorTests.swift */,
 				3CF804D721537AA71F8E772A /* ImageIOTranscoderTests.swift */,
 				44FEEDED7EB49BCB6C198B33 /* LibraryCleanerViewModelTests.swift */,
 				2FEB2D1C7189DD9555877777 /* LibraryEncodeCoordinatorTests.swift */,
@@ -669,6 +675,7 @@
 				CC27AD5D746C71A50884E994 /* EncodingProfileTests.swift in Sources */,
 				EEF692CCDD122952037B802B /* EncodingProgressTests.swift in Sources */,
 				A11A26F0F594E501F6B9B770 /* FFmpegCommandTests.swift in Sources */,
+				DA009E5E577AC5702D130B44 /* HDRDetectorTests.swift in Sources */,
 				405BAB303247941E37A583B6 /* HardwareEncoderTests.swift in Sources */,
 				1C8B992DA0355259A8FF2BC7 /* ImageIOTranscoderTests.swift in Sources */,
 				A0B9F38477D8EC949A215468 /* LibraryCleanerViewModelTests.swift in Sources */,
@@ -702,6 +709,7 @@
 				84125240732CCD382780C623 /* EncodeLifecycle.swift in Sources */,
 				05C55F4EB5BC95F1BFCBC606 /* EncodingProfile.swift in Sources */,
 				564AA20E901A101C44234E79 /* FFmpegEngine.swift in Sources */,
+				9B3108E8C1757FA86B4CE32E /* HDRDetector.swift in Sources */,
 				8473F88CF1A07880DDC0742B /* Haptics.swift in Sources */,
 				25D855058561D87C7C1BCF13 /* HardwareEncoder.swift in Sources */,
 				DDC529241CE35FBA5825088F /* ImageIOTranscoder.swift in Sources */,
@@ -937,7 +945,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1070,7 +1078,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.5.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

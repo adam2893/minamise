@@ -389,6 +389,26 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
+            if let hdr = viewModel.sourceHDR, viewModel.detectedMediaType == .video {
+                if viewModel.profileKind.isStripOnly {
+                    Label(
+                        "HDR source (\(hdr.displayName)). Strip Metadata Only preserves HDR.",
+                        systemImage: "checkmark.seal"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+                } else if viewModel.profileKind.mediaType == .video {
+                    Label(
+                        "HDR source (\(hdr.displayName)). Re-encoding may flatten it to SDR. Use Strip Metadata Only to preserve HDR.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.top, 2)
+                }
+            }
+
             if viewModel.profileKind.isStripOnly, viewModel.detectedMediaType == .image {
                 Label(
                     "Images are re-encoded to remove metadata. PNG, JPEG and HEIC keep their format; RAW, TIFF, GIF and other formats are saved as HEIC.",
