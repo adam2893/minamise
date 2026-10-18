@@ -43,6 +43,8 @@ struct SavingsTracker {
 
     /// Human-readable summary for the dashboard.
     static var savedDisplay: String {
-        ByteCountFormatter.string(fromByteCount: totalSavedBytes, countStyle: .file)
+        // ByteCountFormatter renders 0 as "Zero KB" in English; show a plain zero.
+        guard totalSavedBytes > 0 else { return "0 KB" }
+        return ByteCountFormatter.string(fromByteCount: totalSavedBytes, countStyle: .file)
     }
 }

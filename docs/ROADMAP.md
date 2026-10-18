@@ -3,7 +3,7 @@
 **Updated:** 18 Oct 2026  
 **Canonical status:** [STATUS.md](../STATUS.md) · **1.1 spec:** [SPEC_1.1_LIBRARY_CLEANER.md](SPEC_1.1_LIBRARY_CLEANER.md)
 
-Guiding rules: free, on-device, no accounts or analytics, native SwiftUI, iOS 17 target,
+Guiding rules: free, on-device, no accounts or analytics, native SwiftUI, iOS 18 target,
 vendor binaries stay LGPL-relinkable. Measure every performance item on a physical device
 and record thermal state — simulator numbers are not useful.
 
@@ -80,7 +80,7 @@ hierarchy, thumbnails, and motion — not gradients, glass cards, or a custom ta
 - [ ] `ci.yml`: run the 54 unit tests on push/PR (currently only the manual TestFlight job)
 - [ ] Localization key-coverage test + one snapshot per locale
 - [ ] Accessibility audit (VoiceOver, Dynamic Type, Reduce Motion) in UI tests
-- [ ] Swift 6 language-mode readiness without raising the iOS 17 target
+- [ ] Swift 6 language-mode readiness without raising the iOS 18 target
 - [ ] iOS 26 visual QA + refreshed App Store screenshots (system design is already inherited; no custom glass)
 - [ ] Instruments signposts around decode / encode / mux; baseline table per codec + device
 

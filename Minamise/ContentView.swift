@@ -53,6 +53,11 @@ struct ContentView: View {
                 .navigationTitle("Minamise")
                 .toolbar { toolbarContent }
                 .preferredColorScheme(appearanceMode.colorScheme)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !viewModel.jobs.isEmpty {
+                        ActionBar(viewModel: viewModel)
+                    }
+                }
                 .sheet(item: $shareItem) { item in
                     ActivityView(items: [item.url])
                 }
@@ -110,29 +115,11 @@ struct ContentView: View {
                 batchListSection
             }
             profileSection
-            if !viewModel.profileKind.isStripOnly,
-               viewModel.detectedMediaType == .video || viewModel.detectedMediaType == nil {
-                destinationSection
-            }
             if viewModel.selectedProfile.id.hasQualitySlider {
                 qualitySection
             }
-            if viewModel.selectedProfile.id.supportsTrim && viewModel.jobs.count == 1 {
-                trimSection
-            }
-            if viewModel.selectedProfile.id.supportsTargetSize && viewModel.jobs.count == 1 {
-                targetSizeSection
-            }
-            if viewModel.jobs.count == 1 && !viewModel.multiOutputKinds.isEmpty {
-                multiOutputSection
-            }
+            optionsLinkSection
             savingsSection
-            advancedSection
-            if viewModel.jobs.count == 1 {
-                multiOutputToggleSection
-            }
-            batchPresetsSection
-            actionSection
             if viewModel.isBatch || !viewModel.multiOutputResults.isEmpty {
                 batchResultsSection
             } else if let url = viewModel.resultURL {
@@ -199,204 +186,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Destination section
-
-    private var destinationSection: some View {
-        @Bindable var viewModel = viewModel
-        return Section {
-            Picker("Destination", selection: $viewModel.selectedDestination) {
-                ForEach(Destination.allCases) { dest in
-                    Text(dest.displayName).tag(dest)
-                }
-            }
-            .pickerStyle(.menu)
-            .disabled(viewModel.isEncoding)
-
-            Text(viewModel.destination.explanation)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
-            if viewModel.destination.maxResolution > 0 {
-                Label(String(localized: "Max resolution") + ": \(viewModel.destination.maxResolution)p", systemImage: "aspectratio")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Destination")
-        }
-    }
-
-    // MARK: Trim section
-
-    private var trimSection: some View {
-        @Bindable var viewModel = viewModel
-        return Section {
-            VStack(spacing: 8) {
-                HStack {
-                    Text("Start")
-                        .font(.caption)
-                    Spacer()
-                    Text(formatTime(viewModel.trimStart))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Slider(value: $viewModel.trimStart, in: 0...max(viewModel.durationSeconds ?? 0, 0.1)) {
-                    Text("Start")
-                }
-                .disabled(viewModel.isEncoding || (viewModel.durationSeconds ?? 0) == 0)
-
-                HStack {
-                    Text("End")
-                        .font(.caption)
-                    Spacer()
-                    Text(viewModel.trimEnd > 0 ? formatTime(viewModel.trimEnd) : String(localized: "End"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Slider(value: $viewModel.trimEnd, in: 0...max(viewModel.durationSeconds ?? 0, 0.1)) {
-                    Text("End")
-                }
-                .disabled(viewModel.isEncoding || (viewModel.durationSeconds ?? 0) == 0)
-
-                if viewModel.trimEnd > 0 && viewModel.trimEnd <= viewModel.trimStart {
-                    Label("Trim end must be after the start.", systemImage: "exclamationmark.triangle")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
-
-                if viewModel.trimStart > 0 || viewModel.trimEnd > 0 {
-                    HStack {
-                        Label(String(localized: "Trimmed") + ": \(formatTime(viewModel.trimStart)) – \(viewModel.trimEnd > 0 ? formatTime(viewModel.trimEnd) : String(localized: "end"))",
-                              systemImage: "scissors")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Reset") {
-                            viewModel.trimStart = 0
-                            viewModel.trimEnd = 0
-                        }
-                        .font(.caption)
-                        .buttonStyle(.bordered)
-                    }
-                }
-            }
-        } header: {
-            Text("Trim")
-        }
-    }
-
-    // MARK: Target size section
-
-    private var targetSizeSection: some View {
-        @Bindable var viewModel = viewModel
-        return Section {
-            Toggle(isOn: $viewModel.targetSizeEnabled) {
-                Label("Target File Size", systemImage: "target")
-            }
-            .disabled(viewModel.isEncoding)
-
-            if viewModel.targetFileSizeMB > 0 {
-                HStack {
-                    Slider(value: $viewModel.targetFileSizeMB, in: 1...100, step: 1)
-                        .disabled(viewModel.isEncoding)
-                    Text("\(viewModel.targetFileSizeMB, format: .number.precision(.fractionLength(0))) MB")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 50)
-                }
-                Text("App will estimate bitrate to hit this size. Quality slider is ignored when target size is on.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Target Size")
-        }
-    }
-
-    // MARK: Batch presets
-
-    private var batchPresetsSection: some View {
-        Section {
-            if viewModel.savedBatchPresets.isEmpty {
-                Text("Save your current settings as a preset for quick reuse.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(viewModel.savedBatchPresets) { preset in
-                    Button {
-                        viewModel.applyBatchPreset(preset)
-                    } label: {
-                        HStack {
-                            Text(preset.name)
-                            Spacer()
-                            Text(Destination(rawValue: preset.destination)?.displayName ?? preset.destination)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(viewModel.isEncoding)
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            viewModel.deleteBatchPreset(preset)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
-                }
-            }
-            NavigationLink {
-                SavePresetView(viewModel: viewModel)
-            } label: {
-                Label("Save Current as Preset", systemImage: "bookmark")
-            }
-            .disabled(viewModel.isEncoding)
-        } header: {
-            Text("My Presets")
-        }
-    }
-
-    private func formatTime(_ seconds: Double) -> String {
-        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-    }
-
-    // MARK: Multi-output
-
-    private var multiOutputToggleSection: some View {
-        Section {
-            DisclosureGroup {
-                Text("Produce multiple formats from one file. Each format encodes separately.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                ForEach(EncodingProfile.Kind.allCases.filter { !$0.isUniversal && $0.mediaType == (viewModel.detectedMediaType ?? .video) }) { kind in
-                    Toggle(isOn: Binding(
-                        get: { viewModel.multiOutputKinds.contains(kind) },
-                        set: { _ in viewModel.toggleMultiOutput(kind: kind) }
-                    )) {
-                        Text(kind.displayName)
-                    }
-                    .disabled(viewModel.isEncoding)
-                }
-            } label: {
-                Label("Multi-Output", systemImage: "square.stack.3d.up")
-            }
-        }
-    }
-
-    private var multiOutputSection: some View {
-        Section("Multi-Output Formats") {
-            ForEach(viewModel.multiOutputKinds, id: \.self) { kind in
-                Label(kind.displayName, systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .font(.subheadline)
-            }
-            Text("Start will produce all selected formats.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
     // MARK: Source section
 
     private var sourceSection: some View {
@@ -420,6 +209,17 @@ struct ContentView: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
+            }
+
+            if !viewModel.jobs.isEmpty {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 8) {
+                        ForEach(viewModel.jobs) { job in
+                            MediaThumbnail(url: job.sourceURL, mediaType: job.mediaType, size: 48)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
 
             ViewThatFits(in: .horizontal) {
@@ -485,6 +285,7 @@ struct ContentView: View {
         Section("Queue") {
             ForEach(viewModel.jobs) { job in
                 HStack(alignment: .top, spacing: 10) {
+                    MediaThumbnail(url: job.sourceURL, mediaType: job.mediaType)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(job.displayName)
                             .lineLimit(1)
@@ -663,92 +464,39 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Advanced section
+    // MARK: Options
 
-    private var advancedSection: some View {
-        @Bindable var viewModel = viewModel
-        return Section {
-            DisclosureGroup {
-                if !viewModel.profileKind.isStripOnly {
-                    Toggle(isOn: $viewModel.stripMetadata) {
-                        Label("Strip Metadata", systemImage: "eye.slash")
-                    }
-                    .disabled(viewModel.isEncoding)
-
-                    if viewModel.stripMetadata {
-                        Text("Removes EXIF, location, and container tags while minamising. For strip without compressing, choose “Strip Metadata Only”.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text("This profile only removes metadata — media is not re-encoded.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+    private var optionsLinkSection: some View {
+        Section {
+            NavigationLink {
+                OptionsView(viewModel: viewModel)
             } label: {
-                Label("Advanced", systemImage: "gearshape")
+                LabeledContent("Options", value: optionsSummary)
             }
         }
     }
 
-    // MARK: Action section
-
-    private var actionSection: some View {
-        Section("Action") {
-            VStack(spacing: 12) {
-                Button {
-                    viewModel.startEncoding()
-                } label: {
-                    if viewModel.isEncoding {
-                        HStack(spacing: 8) {
-                            ProgressView()
-                            Text(viewModel.isBatch ? String(localized: "Batch running…") : String(localized: "Minamising…"))
-                        }
-                        .frame(maxWidth: .infinity)
-                    } else {
-                        Text(actionButtonTitle)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(!viewModel.canStart)
-                .accessibilityIdentifier("startMinamiseButton")
-
-                if viewModel.isEncoding {
-                    Button("Cancel", role: .cancel) {
-                        viewModel.cancelEncoding()
-                    }
-                    .buttonStyle(.bordered)
-                }
-            }
-
-            if viewModel.isEncoding || viewModel.progressFraction > 0 || !viewModel.batchProgressLabel.isEmpty {
-                ProgressView(value: viewModel.progressFraction)
-                    .progressViewStyle(.linear)
-                if let msg = viewModel.progressMessage {
-                    Text(msg)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if viewModel.isBatch, !viewModel.batchProgressLabel.isEmpty {
-                    Text(viewModel.batchProgressLabel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+    private var optionsSummary: String {
+        var parts: [String] = []
+        if viewModel.profileKind.mediaType == .video, !viewModel.profileKind.isStripOnly {
+            parts.append(viewModel.destination.displayName)
         }
-    }
-
-    private var actionButtonTitle: String {
-        if viewModel.profileKind.isStripOnly {
-            return viewModel.isBatch
-                ? String(localized: "Strip Metadata") + " (\(viewModel.jobCount))"
-                : String(localized: "Strip Metadata")
+        if viewModel.profileKind.hasQualitySlider {
+            parts.append(MinamiseViewModel.qualityLabel(for: viewModel.qualityFraction))
         }
-        return viewModel.isBatch
-            ? String(localized: "Start Batch") + " (\(viewModel.jobCount))"
-            : String(localized: "Start Minamising")
+        if viewModel.trimStart > 0 || viewModel.trimEnd > 0 {
+            parts.append(String(localized: "Trimmed"))
+        }
+        if viewModel.targetFileSizeMB > 0 {
+            parts.append(String(localized: "Target Size"))
+        }
+        if !viewModel.multiOutputKinds.isEmpty {
+            parts.append(String(localized: "Multi-Output"))
+        }
+        if viewModel.stripMetadata, !viewModel.profileKind.isStripOnly {
+            parts.append(String(localized: "Strip Metadata"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Output & Error sections

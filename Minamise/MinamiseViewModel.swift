@@ -107,6 +107,18 @@ final class MinamiseViewModel {
         return jobs.allSatisfy { FileManager.default.fileExists(atPath: $0.sourceURL.path) }
     }
 
+    /// Label for the sticky primary action.
+    var startButtonTitle: String {
+        if profileKind.isStripOnly {
+            return isBatch
+                ? String(localized: "Strip Metadata") + " (\(jobCount))"
+                : String(localized: "Strip Metadata")
+        }
+        return isBatch
+            ? String(localized: "Start Batch") + " (\(jobCount))"
+            : String(localized: "Start Minamising")
+    }
+
     var batchProgressLabel: String {
         guard isEncoding || batchCompletedCount + batchFailedCount > 0 else { return "" }
         let done = batchCompletedCount + batchFailedCount
@@ -910,4 +922,28 @@ final class MinamiseViewModel {
             }
         }
     }
+#if DEBUG
+    /// Seeds a demo image job for screenshots/UI tests (`-UI_TEST_DEMO_JOB`).
+    func seedDemoJobForUITesting() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("demo-\(UUID().uuidString).jpg")
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 800))
+        let image = renderer.image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1200, height: 800))
+            let text = "Minamise" as NSString
+            text.draw(
+                at: CGPoint(x: 80, y: 340),
+                withAttributes: [
+                    .font: UIFont.systemFont(ofSize: 120, weight: .bold),
+                    .foregroundColor: UIColor.white,
+                ]
+            )
+        }
+        guard let data = image.jpegData(compressionQuality: 0.9) else { return }
+        try? data.write(to: url)
+        replaceJobs(with: [BatchJob(sourceURL: url, displayName: "Demo photo.jpg")])
+    }
+#endif
+
 }

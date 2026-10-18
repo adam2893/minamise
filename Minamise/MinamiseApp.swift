@@ -60,6 +60,11 @@ struct MinamiseApp: App {
                     viewModel.handleOpenURL(url)
                 }
                 .task {
+                    #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("-UI_TEST_DEMO_JOB") {
+                        viewModel.seedDemoJobForUITesting()
+                    }
+                    #endif
                     isShowingOnboarding = !hasSeenOnboarding
                     await viewModel.consumePendingSharedImportIfNeeded()
                 }

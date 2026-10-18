@@ -13,6 +13,10 @@ final class SavingsTrackerTests: XCTestCase {
         super.tearDown()
     }
 
+    func testZeroSavingsDisplay() {
+        XCTAssertEqual(SavingsTracker.savedDisplay, "0 KB")
+    }
+
     func testRecordAccumulates() {
         SavingsTracker.record(inputBytes: 1_000, outputBytes: 600)
         XCTAssertEqual(SavingsTracker.totalSavedBytes, 400)

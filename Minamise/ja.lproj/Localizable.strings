@@ -251,3 +251,4 @@
 "No user accounts, no advertising identifiers for tracking, no third-party analytics cloud by default, and no sale of personal information." = "ユーザーアカウント、トラッキング用の広告識別子、既定でのサードパーティ分析クラウド、個人情報の販売はありません。";
 "FFmpegKit (LGPL) is bundled for some formats. See About → Third-Party for source links. System frameworks are provided by Apple." = "一部の形式のために FFmpegKit（LGPL）を同梱しています。ソースへのリンクは「情報」→「サードパーティ」をご覧ください。システムフレームワークは Apple が提供します。";
 "Questions: use Support in About, or the support URL on the App Store listing." = "ご質問は、「情報」内のサポート、または App Store のサポート URL をご利用ください。";
+"Options" = "オプション";

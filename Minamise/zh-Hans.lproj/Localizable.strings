@@ -251,3 +251,4 @@
 "No user accounts, no advertising identifiers for tracking, no third-party analytics cloud by default, and no sale of personal information." = "没有用户账户、没有用于跟踪的广告标识符、默认没有第三方分析云，也不出售个人信息。";
 "FFmpegKit (LGPL) is bundled for some formats. See About → Third-Party for source links. System frameworks are provided by Apple." = "某些格式内置了 FFmpegKit（LGPL）。源码链接见“关于”→“第三方”。系统框架由 Apple 提供。";
 "Questions: use Support in About, or the support URL on the App Store listing." = "如有疑问，请使用“关于”中的支持，或 App Store 页面上的支持网址。";
+"Options" = "选项";
