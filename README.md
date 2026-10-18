@@ -1,5 +1,7 @@
 # Minamise
 
+[![CI](https://github.com/adam2893/minamise/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/adam2893/minamise/actions/workflows/ci.yml)
+
 Free, ad-free, **on-device** media compressor for iPhone and iPad.  
 Shrink and convert video, photos, and audio — privately. Optional tips support development and never unlock features.
 
@@ -14,7 +16,7 @@ Shrink and convert video, photos, and audio — privately. Optional tips support
 |--|--|
 | **App Review** | **1.0.0 submitted** |
 | **TestFlight** | **1.3.0 (build 18)** — Library Cleaner + Shortcuts + multi-item share, localized, iOS 18 |
-| **Next feature** | **1.1 Library Cleaner** (Photos scan → review → compress) |
+| **Next feature** | **Default save destination** (optional auto-save to Photos / remembered folder) |
 
 Full detail: **[STATUS.md](STATUS.md)** · Engineering: **[PROGRESS.md](PROGRESS.md)**
 

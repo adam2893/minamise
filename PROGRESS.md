@@ -10,6 +10,7 @@
 | Tests | **83** unit tests (`MinamiseTests`) |
 | Marketing version | **1.3.0** (`project.yml`) |
 | Latest TestFlight | **1.3.0 (18)** |
+| CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
 | App Review | **1.0.0 submitted** |
 | Next major feature | **1.1 Library Cleaner** |
 

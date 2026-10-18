@@ -21,6 +21,7 @@
 | Local marketing version in `project.yml` | `1.3.0` |
 | Unit tests | **83** passing (`MinamiseTests`) |
 | CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
+| CI unit tests | GitHub Actions `ci.yml` on push/PR (latest stable Xcode) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
 
 ### Product (1.0 feature set — shipped in binary)
