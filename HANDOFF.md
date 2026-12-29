@@ -2,12 +2,12 @@
 
 **Date:** 29 Dec 2026
 **Branch:** `fix/1.21.0-bug-pass`, on top of `2da21bc`
-**State:** the fixes are finished and the unit tests pass, and everything is committed locally. Nothing is pushed, version-bumped or uploaded. No test has run on a real iPhone yet.
+**State:** the fixes are finished and the unit tests pass, and the build number is raised to 37. The branch is pushed to GitHub but not merged into `main` or uploaded to TestFlight. No test has run on a real iPhone yet.
 
 ## Do this next
 
 1. Run the device checks listed under [Not tested](#not-tested). Start with Library Cleaner, because it deletes originals.
-2. Upload 1.21.0 once the GitHub Actions billing problem is fixed. `project.yml` still says build 36, which 1.20.0 already used on TestFlight.
+2. Upload 1.21.0 once the GitHub Actions billing problem is fixed. `project.yml` says build 37, and the TestFlight workflow adds 1 itself, so expect the upload to be build 38 or higher.
 
 ## What was fixed
 
