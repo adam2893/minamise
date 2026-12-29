@@ -29,7 +29,7 @@ struct OptionsView: View {
     }
 
     private var showsTargetSize: Bool {
-        viewModel.selectedProfile.id.supportsTargetSize && viewModel.jobs.count == 1
+        viewModel.selectedProfile.id.supportsTargetSize && !viewModel.jobs.isEmpty
     }
 
     private var showsMultiOutput: Bool {

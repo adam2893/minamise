@@ -1,7 +1,7 @@
 "1080p H.264 — optimal for Instagram posts." = "1080p H.264 — ideale per i post su Instagram.";
 "480p H.264 — fits most email attachment limits." = "480p H.264 — rientra nella maggior parte dei limiti per gli allegati email.";
 "720p H.264 — small enough to send quickly." = "720p H.264 — abbastanza piccolo da inviarlo subito.";
-"720p H.264 — stays under Discord's 25 MB limit." = "720p H.264 — resta sotto il limite di 25 MB di Discord.";
+"720p H.264 — stays under Discord's 20 MB limit." = "720p H.264 — resta sotto il limite di 20 MB di Discord.";
 "720p H.264 with faststart — ready to embed." = "720p H.264 con faststart — pronto da incorporare.";
 "About" = "Informazioni";
 "About Minamise" = "Informazioni su Minamise";
@@ -279,7 +279,7 @@
 "Originals will be deleted" = "Gli originali verranno eliminati";
 "Delete originals after saving?" = "Eliminare gli originali dopo il salvataggio?";
 "Save and Delete Originals" = "Salva ed elimina originali";
-"New files are saved to Photos first. The originals cannot be recovered." = "I nuovi file vengono salvati prima in Foto. Gli originali non possono essere recuperati.";
+"New files are saved to Photos first. Originals then move to Recently Deleted." = "I nuovi file vengono salvati prima in Foto. Gli originali passano poi in “Eliminati di recente”.";
 "Results" = "Risultati";
 "%lld saved · %lld failed" = "%lld salvati · %lld non riusciti";
 "Media" = "Contenuti";
@@ -299,7 +299,7 @@
 "Newest first" = "Prima i più recenti";
 "After Saving" = "Dopo il salvataggio";
 "Delete originals after saving" = "Elimina gli originali dopo il salvataggio";
-"New files are saved to Photos first. Deleted originals cannot be recovered." = "I nuovi file vengono salvati prima in Foto. Gli originali eliminati non possono essere recuperati.";
+"The result wasn't smaller, so the original was kept." = "Il risultato non era più piccolo, quindi l'originale è stato conservato.";
 "selected" = "selezionato";
 "not selected" = "non selezionato";
 "Photos access is required to scan your library." = "L'accesso a Foto è necessario per scansionare la libreria.";

@@ -89,4 +89,17 @@ final class SizeEstimateTests: XCTestCase {
         )
         XCTAssertEqual(estimate?.savingsPercent, 25)
     }
+
+    func testLowBitrateVideoIsNotEstimatedLarger() {
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        profile.qualityCRF = 26
+        let estimate = MediaImporter.estimateSize(
+            currentBytes: 3_700_000,
+            currentURL: nil,
+            profile: profile,
+            durationSeconds: 30,
+            sourcePixelSize: CGSize(width: 1280, height: 720)
+        )
+        XCTAssertGreaterThan(estimate!.savingsPercent, 0)
+    }
 }

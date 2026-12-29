@@ -5,6 +5,7 @@ struct MinamiseApp: App {
     @State private var viewModel = MinamiseViewModel()
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
     @State private var isShowingOnboarding = false
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Self.configureLaunchForUITestingIfNeeded()
@@ -58,6 +59,10 @@ struct MinamiseApp: App {
                 }
                 .onOpenURL { url in
                     viewModel.handleOpenURL(url)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active else { return }
+                    Task { await viewModel.consumePendingSharedImportIfNeeded() }
                 }
                 .task {
                     #if DEBUG

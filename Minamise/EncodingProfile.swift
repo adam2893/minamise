@@ -155,7 +155,7 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
 
     var qualityCRF: Int?
     var stripMetadata: Bool = false
-    /// Max output dimension in pixels (longest side). 0 = keep original.
+    /// Max output resolution on the shorter side (720 = 720p). 0 = keep original.
     var maxResolution: Int = 0
     /// Trim: start time in seconds (0 = from beginning).
     var trimStart: Double = 0
@@ -175,6 +175,12 @@ struct EncodingProfile: Identifiable, Hashable, Sendable {
     /// Trim end must be after trim start (0 means "to the end").
     var hasValidTrim: Bool {
         trimEnd == 0 || trimEnd > trimStart
+    }
+
+    /// Seconds of media that will be encoded, or nil when the length is unknown.
+    func encodedDuration(of sourceDuration: Double?) -> Double? {
+        let end = trimEnd > 0 ? trimEnd : (sourceDuration ?? 0)
+        return end > 0 ? max(0.1, end - trimStart) : nil
     }
 
     static let presets: [EncodingProfile] = [

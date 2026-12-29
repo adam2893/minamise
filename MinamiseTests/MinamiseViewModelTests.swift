@@ -18,4 +18,67 @@ final class MinamiseViewModelTests: XCTestCase {
         viewModel.trimEnd = 5
         XCTAssertFalse(viewModel.canStart)
     }
+
+    private func tempFile(_ name: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(name)
+        try Data("x".utf8).write(to: url)
+        return url
+    }
+
+    private func importAndWait(_ url: URL, into viewModel: MinamiseViewModel) async throws {
+        let count = viewModel.jobs.count
+        viewModel.handleImportedURLs([url])
+        for _ in 0..<200 where viewModel.jobs.count == count {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(viewModel.jobs.count, count + 1)
+    }
+
+    func testSingleFileOptionsResetWhenQueueChanges() async throws {
+        let viewModel = MinamiseViewModel()
+        try await importAndWait(try tempFile("a.mp4"), into: viewModel)
+        viewModel.trimStart = 5
+        viewModel.multiOutputKinds = [.highEfficiency]
+
+        try await importAndWait(try tempFile("b.mp4"), into: viewModel)
+        XCTAssertEqual(viewModel.trimStart, 0)
+        XCTAssertTrue(viewModel.multiOutputKinds.isEmpty)
+    }
+
+    func testHiddenOptionsDoNotReachStripOnly() {
+        let viewModel = MinamiseViewModel()
+        viewModel.trimStart = 5
+        viewModel.targetFileSizeMB = 10
+        viewModel.profileKind = .stripMetadataOnly
+        XCTAssertFalse(viewModel.selectedProfile.isTrimmed)
+        XCTAssertEqual(viewModel.selectedProfile.targetFileSizeBytes, 0)
+    }
+
+    func testDiscordSetsTargetSizeAndLeavingClearsIt() {
+        let viewModel = MinamiseViewModel()
+        viewModel.applyDestination(.discord)
+        XCTAssertEqual(viewModel.targetFileSizeMB, 20)
+        viewModel.applyDestination(.general)
+        XCTAssertEqual(viewModel.targetFileSizeMB, 0)
+    }
+
+    func testScreenshotNameSelectsJPEG() async throws {
+        let viewModel = MinamiseViewModel()
+        try await importAndWait(try tempFile("Screenshot 1.png"), into: viewModel)
+        XCTAssertEqual(viewModel.profileKind, .convertToJPEG)
+    }
+
+    func testCleanupKeepsFreshImportOfAnOldFile() async throws {
+        let old = try tempFile("old.mp4")
+        try FileManager.default.setAttributes(
+            [.creationDate: Date(timeIntervalSince1970: 1_500_000_000)],
+            ofItemAtPath: old.path
+        )
+        let staged = try await MediaImporter.stage(old)
+        defer { try? FileManager.default.removeItem(at: staged) }
+        MediaImporter.cleanupStaleFiles()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: staged.path))
+    }
 }

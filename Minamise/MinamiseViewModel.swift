@@ -34,7 +34,9 @@ final class MinamiseViewModel {
     var sizeEstimate: MediaImporter.SizeEstimate?
     var batchCompletedCount = 0
     var batchFailedCount = 0
-    var destination: Destination = .general
+    var destination: Destination = .general {
+        didSet { targetFileSizeMB = destination.targetFileSizeMB }
+    }
     var saveDestination: SaveDestination = .automatic {
         didSet {
             UserDefaults.standard.set(
@@ -110,15 +112,23 @@ final class MinamiseViewModel {
         return types.count == 1 ? types.first : nil
     }
 
-    var selectedProfile: EncodingProfile {
-        var p = EncodingProfile.preset(for: profileKind)
-        p.qualityCRF = profileKind.crf(for: qualityFraction)
-        p.stripMetadata = profileKind.isStripOnly ? true : stripMetadata
+    var selectedProfile: EncodingProfile { profile(for: profileKind) }
+
+    /// Current settings applied to one preset. Options a preset doesn't support are
+    /// left out: their controls are hidden, so a leftover value would act unseen.
+    private func profile(for kind: EncodingProfile.Kind) -> EncodingProfile {
+        var p = EncodingProfile.preset(for: kind)
+        p.qualityCRF = kind.crf(for: qualityFraction)
+        p.stripMetadata = kind.isStripOnly ? true : stripMetadata
         // Destination resolution only applies to re-encoding, never stream copy.
-        p.maxResolution = profileKind.isStripOnly ? 0 : destination.maxResolution
-        p.trimStart = trimStart
-        p.trimEnd = trimEnd
-        p.targetFileSizeBytes = targetFileSizeMB > 0 ? Int64(targetFileSizeMB * 1_000_000) : 0
+        p.maxResolution = kind.isStripOnly ? 0 : destination.maxResolution
+        if kind.supportsTrim {
+            p.trimStart = trimStart
+            p.trimEnd = trimEnd
+        }
+        if kind.supportsTargetSize {
+            p.targetFileSizeBytes = Int64(targetFileSizeMB * 1_000_000)
+        }
         p.sourceDurationSeconds = durationSeconds
         return p
     }
@@ -144,7 +154,8 @@ final class MinamiseViewModel {
     }
 
     var canStart: Bool {
-        guard !jobs.isEmpty, !isEncoding, selectedProfile.hasValidTrim else { return false }
+        // Starting mid-import would leave the files still being copied out of the queue.
+        guard !jobs.isEmpty, !isEncoding, activeImports == 0, selectedProfile.hasValidTrim else { return false }
         return jobs.allSatisfy { FileManager.default.fileExists(atPath: $0.sourceURL.path) }
     }
 
@@ -175,6 +186,7 @@ final class MinamiseViewModel {
 
     private var encodeTask: Task<Void, Never>?
     private var encodeStartedAt: Date?
+    private var activeImports = 0
     private var isConsumingSharedImport = false
     private var sharedImportPending = false
     @ObservationIgnored private var savingsObserver: Task<Void, Never>?
@@ -182,6 +194,7 @@ final class MinamiseViewModel {
     private let encodeLifecycle = EncodeLifecycle()
     var durationSeconds: Double?
     var sourcePixelSize: CGSize?
+    var sourceFrameRate: Double?
     var sourceHDR: HDRKind?
 
     init() {
@@ -348,6 +361,11 @@ final class MinamiseViewModel {
     }
 
     private func consumePendingSharedImportOnce() async {
+        // Shared files wait in the App Group inbox; startEncoding picks them up after.
+        guard !isEncoding else { return }
+        activeImports += 1
+        defer { activeImports -= 1 }
+
         let pending = SharedImport.consumePendingItems()
         guard !pending.isEmpty else { return }
 
@@ -412,6 +430,9 @@ final class MinamiseViewModel {
 
     /// Stages away from the main actor - copying a large video can take seconds.
     private func importURLs(_ urls: [URL]) async {
+        activeImports += 1
+        defer { activeImports -= 1 }
+
         var stagedJobs: [BatchJob] = []
         for url in urls {
             do {
@@ -457,6 +478,8 @@ final class MinamiseViewModel {
         guard !isEncoding else { return }
         jobs.removeAll { $0.id == id }
         syncDerivedFromJobs()
+        recalculateEstimate()
+        loadDurationForFirstJob()
     }
 
     func clearJobs() {
@@ -469,12 +492,14 @@ final class MinamiseViewModel {
         sourceType = .photos
         errorMessage = nil
         progress = .running(fraction: 0, message: String(localized: "Loading from Photos…"))
+        activeImports += 1
         Task {
+            defer { activeImports -= 1 }
             var staged: [BatchJob] = []
             for item in items {
-                if let url = await MediaImporter.persistPhotosPickerItem(item),
-                   FileManager.default.fileExists(atPath: url.path) {
-                    staged.append(BatchJob(sourceURL: url))
+                if let file = await MediaImporter.persistPhotosPickerItem(item),
+                   FileManager.default.fileExists(atPath: file.url.path) {
+                    staged.append(BatchJob(sourceURL: file.url, displayName: file.name))
                 }
             }
             if staged.isEmpty {
@@ -539,8 +564,9 @@ final class MinamiseViewModel {
             }
         case .image:
             // Screenshots → JPEG; photos → HEIC.
-            if let url = jobs.first?.sourceURL,
-               url.lastPathComponent.lowercased().contains("screenshot") {
+            // Staging renames the file, so match the original name.
+            if let name = jobs.first?.displayName,
+               name.lowercased().contains("screenshot") {
                 profileKind = .convertToJPEG
             } else {
                 profileKind = .convertToHEIC
@@ -554,9 +580,14 @@ final class MinamiseViewModel {
     }
 
     private func syncDerivedFromJobs() {
+        // These describe one specific file, so they must not outlive a queue change.
+        trimStart = 0
+        trimEnd = 0
+        multiOutputKinds = []
         if jobs.isEmpty {
             durationSeconds = nil
             sourcePixelSize = nil
+            sourceFrameRate = nil
             sourceHDR = nil
             sizeEstimate = nil
         }
@@ -585,6 +616,7 @@ final class MinamiseViewModel {
     private func loadDurationForFirstJob() {
         durationSeconds = nil
         sourcePixelSize = nil
+        sourceFrameRate = nil
         sourceHDR = nil
         guard let url = jobs.first?.sourceURL else { return }
         Task {
@@ -600,6 +632,7 @@ final class MinamiseViewModel {
                    let transform = try? await track.load(.preferredTransform) {
                     let rect = CGRect(origin: .zero, size: size).applying(transform)
                     sourcePixelSize = CGSize(width: abs(rect.width), height: abs(rect.height))
+                    sourceFrameRate = (try? await track.load(.nominalFrameRate)).map(Double.init)
 
                     if let formats = try? await track.load(.formatDescriptions) {
                         sourceHDR = HDRDetector.kind(for: formats)
@@ -621,8 +654,10 @@ final class MinamiseViewModel {
             currentBytes: bytes,
             currentURL: sourceURL,
             profile: selectedProfile,
-            durationSeconds: durationSeconds,
-            sourcePixelSize: sourcePixelSize
+            // These come from the first file and can't describe a whole batch.
+            durationSeconds: isBatch ? nil : durationSeconds,
+            sourcePixelSize: isBatch ? nil : sourcePixelSize,
+            sourceFrameRate: isBatch ? nil : sourceFrameRate
         )
     }
 
@@ -637,15 +672,18 @@ final class MinamiseViewModel {
         if detectedMediaType == .video {
             EncodeNotifications.requestAuthorizationIfNeeded()
         }
-        if multiOutputKinds.isEmpty {
-            encodeTask = Task { [weak self] in
-                await self?.runBatch()
-                self?.postCompletionIfNeeded()
+        encodeTask = Task { [weak self] in
+            guard let self else { return }
+            if multiOutputKinds.isEmpty {
+                await runBatch()
+            } else {
+                await runMultiOutput()
             }
-        } else {
-            encodeTask = Task { [weak self] in
-                await self?.runMultiOutput()
-                self?.postCompletionIfNeeded()
+            postCompletionIfNeeded()
+            // Files shared mid-encode. A pending save dialog goes first; closing it
+            // or returning to the app imports them instead.
+            if pendingExportURL == nil {
+                await consumePendingSharedImportIfNeeded()
             }
         }
     }
@@ -760,16 +798,15 @@ final class MinamiseViewModel {
             return
         }
 
-        let outURL = outputURL(for: profile, source: source)
-        let engine: any MediaEncoderProtocol
-        let engineName: String
-        if let hw = HardwareEncoder.encoder(for: profile) {
-            engine = hw
-            engineName = "hardware"
-        } else {
-            engine = FFmpegEngine(codecID: profile.id.rawValue)
-            engineName = "ffmpeg"
+        var profile = profile
+        if isBatch, profile.targetFileSizeBytes > 0 {
+            // The selected profile carries the first file's duration.
+            profile.sourceDurationSeconds = try? await AVURLAsset(url: source).load(.duration).seconds
         }
+
+        let outURL = outputURL(for: profile, source: source)
+        let engine = MediaEngineFactory.make(for: profile)
+        let engineName = profile.engine.rawValue
         activeEngine = engine
 
         Diagnostics.info("Encode start", category: .encode, metadata: [
@@ -930,24 +967,12 @@ final class MinamiseViewModel {
         for kind in multiOutputKinds {
             if Task.isCancelled { break }
 
-            var p = EncodingProfile.preset(for: kind)
-            p.qualityCRF = kind.crf(for: qualityFraction)
-            p.stripMetadata = stripMetadata
-            p.maxResolution = destination.maxResolution
-            p.trimStart = trimStart
-            p.trimEnd = trimEnd
-            p.sourceDurationSeconds = durationSeconds
-
+            let p = profile(for: kind)
             let outURL = MediaImporter.outputURL(for: p, source: source)
 
             progress = .running(fraction: 0, message: "\(kind.displayName)…")
 
-            let engine: any MediaEncoderProtocol
-            if let hw = HardwareEncoder.encoder(for: p) {
-                engine = hw
-            } else {
-                engine = FFmpegEngine(codecID: kind.rawValue)
-            }
+            let engine = MediaEngineFactory.make(for: p)
             activeEngine = engine
 
             let stream = engine.encode(source: source, destination: outURL, profile: p)
@@ -1003,6 +1028,12 @@ final class MinamiseViewModel {
             progress = .succeeded(
                 message: String(localized: "Outputs created") + ": \(batchCompletedCount)"
             )
+        } else if batchCompletedCount == 0 {
+            Haptics.error()
+            progress = .failed(
+                String(localized: "Batch failed") + " — \(batchFailedCount) " + String(localized: "errors")
+            )
+            errorMessage = progress.message
         } else {
             progress = .succeeded(
                 message: "\(batchCompletedCount) " + String(localized: "ok")
@@ -1085,7 +1116,9 @@ final class MinamiseViewModel {
                     self.savedToPhotos = true
                     self.progress = .succeeded(message: String(localized: "Saved to Photos ✓"))
                     try? FileManager.default.removeItem(at: url)
-                    if self.jobs.count == 1 { self.jobs[0].resultURL = nil }
+                    for i in self.jobs.indices where self.jobs[i].resultURL == url {
+                        self.jobs[i].resultURL = nil
+                    }
                 }
             } catch {
                 try? FileManager.default.removeItem(at: tempURL)

@@ -95,6 +95,7 @@ struct ContentView: View {
                         }
                     }
                     viewModel.pendingExportURL = nil
+                    Task { await viewModel.consumePendingSharedImportIfNeeded() }
                 }
                 .onChange(of: viewModel.profileKind) { _, _ in viewModel.recalculateEstimate() }
                 .onChange(of: viewModel.photosItems) { _, items in
@@ -104,6 +105,7 @@ struct ContentView: View {
                 .onChange(of: viewModel.trimStart) { _, _ in viewModel.recalculateEstimate() }
                 .onChange(of: viewModel.trimEnd) { _, _ in viewModel.recalculateEstimate() }
                 .onChange(of: viewModel.destination) { _, _ in viewModel.recalculateEstimate() }
+                .onChange(of: viewModel.targetFileSizeMB) { _, _ in viewModel.recalculateEstimate() }
                 .onChange(of: viewModel.pendingExportURL) { _, url in
                     if url != nil { isFileExporterPresented = true }
                 }

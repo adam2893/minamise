@@ -97,6 +97,9 @@ final class FFmpegCommandTests: XCTestCase {
         XCTAssertTrue(cmd.contains("-map_metadata"))
         XCTAssertTrue(cmd.contains("-map_chapters"))
         XCTAssertTrue(cmd.contains("+faststart")) // mp4 dest
+        // Data streams can hold timed GPS, so only media streams are mapped.
+        XCTAssertFalse(cmd.contains("0"))
+        XCTAssertEqual(cmd.filter { $0.hasPrefix("0:") }, ["0:v?", "0:a?", "0:s?"])
         XCTAssertEqual(cmd.last, dest.path)
     }
 
@@ -129,7 +132,8 @@ final class FFmpegCommandTests: XCTestCase {
         guard let bitrateIndex = pass2.firstIndex(of: "-b:v") else {
             return XCTFail("Missing -b:v in pass 2: \(pass2)")
         }
-        XCTAssertEqual(pass2[bitrateIndex + 1], "1200000")
+        // 10 MB * 8 * 0.9 / 60 s, minus 128k audio.
+        XCTAssertEqual(pass2[bitrateIndex + 1], "1072000")
         XCTAssertTrue(pass2.contains("-cpu-used"))
         XCTAssertTrue(pass2.contains("-pass"))
         XCTAssertEqual(pass2.last, dest.path)
@@ -160,7 +164,13 @@ final class FFmpegCommandTests: XCTestCase {
         }
     }
 
-    func testScaleFilterCapsLongestSide() {
+    func testGIFNeverUpscales() {
+        let profile = EncodingProfile.preset(for: .convertToGIF)
+        let command = FFmpegEngine.commands(for: profile, source: source, destination: dest)[0]
+        XCTAssertTrue(command.contains { $0.contains("scale='min(iw,1080)':-2") }, "\(command)")
+    }
+
+    func testScaleFilterCapsShorterSide() {
         var profile = EncodingProfile.preset(for: .nextGenWeb)
         profile.maxResolution = 720
 
@@ -169,8 +179,6 @@ final class FFmpegCommandTests: XCTestCase {
             return XCTFail("Missing -vf: \(command)")
         }
         let filter = command[filterIndex + 1]
-        XCTAssertTrue(filter.contains("min(iw,720)"))
-        XCTAssertTrue(filter.contains("min(ih,720)"))
-        XCTAssertFalse(filter.contains("scale=-2:720"))
+        XCTAssertEqual(filter, "scale='if(gt(iw,ih),-2,min(iw,720))':'if(gt(iw,ih),min(ih,720),-2)'")
     }
 }

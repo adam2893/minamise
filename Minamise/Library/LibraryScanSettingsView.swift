@@ -44,7 +44,7 @@ struct LibraryScanSettingsView: View {
                     "Delete originals after saving",
                     isOn: $viewModel.settings.deleteOriginalsAfterSaving
                 )
-                Text("New files are saved to Photos first. Deleted originals cannot be recovered.")
+                Text("New files are saved to Photos first. Originals then move to Recently Deleted.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

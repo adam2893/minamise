@@ -1,7 +1,7 @@
 "1080p H.264 — optimal for Instagram posts." = "1080p H.264 — optimal für Instagram-Posts.";
 "480p H.264 — fits most email attachment limits." = "480p H.264 — passt in die meisten E-Mail-Anhangslimits.";
 "720p H.264 — small enough to send quickly." = "720p H.264 — klein genug, um es schnell zu senden.";
-"720p H.264 — stays under Discord's 25 MB limit." = "720p H.264 — bleibt unter dem 25-MB-Limit von Discord.";
+"720p H.264 — stays under Discord's 20 MB limit." = "720p H.264 — bleibt unter dem 20-MB-Limit von Discord.";
 "720p H.264 with faststart — ready to embed." = "720p H.264 mit faststart — bereit zum Einbetten.";
 "About" = "Über";
 "About Minamise" = "Über Minamise";
@@ -279,7 +279,7 @@
 "Originals will be deleted" = "Originale werden gelöscht";
 "Delete originals after saving?" = "Originale nach dem Speichern löschen?";
 "Save and Delete Originals" = "Speichern und Originale löschen";
-"New files are saved to Photos first. The originals cannot be recovered." = "Neue Dateien werden zuerst in Fotos gespeichert. Die Originale können nicht wiederhergestellt werden.";
+"New files are saved to Photos first. Originals then move to Recently Deleted." = "Neue Dateien werden zuerst in Fotos gespeichert. Die Originale kommen danach in „Zuletzt gelöscht“.";
 "Results" = "Ergebnisse";
 "%lld saved · %lld failed" = "%lld gespeichert · %lld fehlgeschlagen";
 "Media" = "Medien";
@@ -299,7 +299,7 @@
 "Newest first" = "Neueste zuerst";
 "After Saving" = "Nach dem Speichern";
 "Delete originals after saving" = "Originale nach dem Speichern löschen";
-"New files are saved to Photos first. Deleted originals cannot be recovered." = "Neue Dateien werden zuerst in Fotos gespeichert. Gelöschte Originale können nicht wiederhergestellt werden.";
+"The result wasn't smaller, so the original was kept." = "Das Ergebnis war nicht kleiner, daher wurde das Original behalten.";
 "selected" = "ausgewählt";
 "not selected" = "nicht ausgewählt";
 "Photos access is required to scan your library." = "Zugriff auf Fotos ist erforderlich, um deine Mediathek zu scannen.";

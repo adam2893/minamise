@@ -69,117 +69,93 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
             return imageStream(source: source, destination: destination, profile: profile)
         }
 
-        // GIF and target-size need multi-command sequences.
-        let commands = Self.commands(for: profile, source: source, destination: destination)
-
-        // Single command — use async path (fast, progress callbacks).
-        if commands.count == 1 {
-            return runSingleCommand(
-                commands[0],
-                source: source,
-                continuation: nil
-            )
-        }
-
-        // Multi-command — use synchronous execution on a background thread.
-        return runMultiCommand(commands, source: source)
+        return run(
+            Self.commands(for: profile, source: source, destination: destination),
+            source: source,
+            profile: profile
+        )
     }
 
-    // MARK: - Single command (async, with progress)
+    // MARK: - Command execution
 
-    private func runSingleCommand(
-        _ command: [String],
+    /// Runs the commands in order (AV1 target size needs two passes). Every pass is
+    /// an async session, so `cancel()` can always reach the one in flight.
+    private func run(
+        _ commands: [[String]],
         source: URL,
-        continuation: AsyncStream<EncodingProgress>.Continuation?
+        profile: EncodingProfile
     ) -> AsyncStream<EncodingProgress> {
         AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
             continuation.yield(EncodingProgress.running(fraction: 0, message: String(localized: "Starting encode…")))
 
             Task { [weak self] in
                 guard let self else { continuation.finish(); return }
-                if self.cancelled {
-                    continuation.yield(EncodingProgress.cancelled())
+
+                let duration = profile.encodedDuration(of: await Self.probeDurationSeconds(of: source)) ?? 0
+                Self.cleanPassLogs()
+                defer {
+                    Self.cleanPassLogs()
                     continuation.finish()
-                    return
                 }
-
-                let totalSec: Double = await Self.probeDurationSeconds(of: source) ?? 0
-
                 Diagnostics.shared.beginFFmpegSession()
-                Diagnostics.info(
-                    "FFmpeg single-command start",
-                    category: .ffmpeg,
-                    metadata: ["args": Self.redactedArgsSummary(command)]
-                )
 
-                let statisticsCallback: StatisticsCallback = { [weak self] stats in
-                    guard let self, !self.cancelled, let stats else { return }
-                    let timeSec = Double(stats.getTime()) / 1000.0
-                    let fraction: Double
-                    if totalSec > 0 {
-                        fraction = min(1.0, timeSec / totalSec)
-                    } else {
-                        fraction = min(1.0, Double(stats.getSize()) / 10_000_000.0)
+                for (index, command) in commands.enumerated() {
+                    if self.cancelled { break }
+
+                    let pass = commands.count > 1 ? "\(index + 1)/\(commands.count)" : nil
+                    Diagnostics.info(
+                        "FFmpeg start",
+                        category: .ffmpeg,
+                        metadata: ["pass": pass ?? "1/1", "args": Self.redactedArgsSummary(command)]
+                    )
+
+                    let session = await self.execute(command) { stats in
+                        let seconds = Double(stats.getTime()) / 1000.0
+                        let passFraction = duration > 0
+                            ? min(1.0, max(0, seconds / duration))
+                            : min(1.0, Double(stats.getSize()) / 10_000_000.0)
+                        continuation.yield(EncodingProgress.running(
+                            fraction: (Double(index) + passFraction) / Double(commands.count),
+                            timeSeconds: seconds,
+                            speed: stats.getSpeed(),
+                            message: pass
+                        ))
                     }
-                    continuation.yield(EncodingProgress.running(
-                        fraction: fraction,
-                        timeSeconds: timeSec,
-                        speed: stats.getSpeed()
-                    ))
-                }
 
-                let logCallback: LogCallback = { log in
-                    guard let log else { return }
-                    let message = log.getMessage() ?? ""
-                    Diagnostics.shared.appendFFmpegLine(message)
-                }
-
-                let completeCallback: FFmpegSessionCompleteCallback = { [weak self] session in
-                    self?.clearActiveSession()
-                    if let s = session {
-                        let rc = s.getReturnCode()
-                        if rc?.isValueSuccess() == true {
-                            Diagnostics.info("FFmpeg succeeded", category: .ffmpeg)
-                            continuation.yield(EncodingProgress.succeeded())
-                        } else if rc?.isValueCancel() == true || self?.cancelled == true {
-                            Diagnostics.info("FFmpeg cancelled", category: .ffmpeg)
-                            continuation.yield(EncodingProgress.cancelled())
-                        } else {
-                            let err = s.getFailStackTrace() ?? s.getOutput() ?? "unknown error"
-                            let tail = Diagnostics.shared.takeFFmpegSessionLog()
-                            Diagnostics.error(
-                                "FFmpeg failed",
-                                category: .ffmpeg,
-                                metadata: [
-                                    "returnCode": rc.map { "\($0.getValue())" } ?? "nil",
-                                    "detail": err,
-                                    "logTail": String(tail.suffix(1500)),
-                                ]
-                            )
-                            // Prefer a short user-facing message; full log is in Diagnostics.
-                            let short = Self.shortFFmpegError(err)
-                            continuation.yield(EncodingProgress.failed(short))
-                        }
-                    } else {
-                        Diagnostics.error("FFmpeg session was nil", category: .ffmpeg)
-                        continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg session was nil")))
+                    guard let session else {
+                        Diagnostics.error("FFmpeg failed to start a session", category: .ffmpeg)
+                        continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg failed to start a session")))
+                        return
                     }
-                    continuation.finish()
+
+                    let rc = session.getReturnCode()
+                    if rc?.isValueCancel() == true { self.cancel() }
+                    if self.cancelled { break }
+                    guard rc?.isValueSuccess() == true else {
+                        let err = session.getFailStackTrace() ?? session.getOutput() ?? "unknown error"
+                        let tail = Diagnostics.shared.takeFFmpegSessionLog()
+                        Diagnostics.error(
+                            "FFmpeg failed",
+                            category: .ffmpeg,
+                            metadata: [
+                                "pass": pass ?? "1/1",
+                                "returnCode": rc.map { "\($0.getValue())" } ?? "nil",
+                                "detail": err,
+                                "logTail": String(tail.suffix(1500)),
+                            ]
+                        )
+                        // Prefer a short user-facing message; full log is in Diagnostics.
+                        continuation.yield(EncodingProgress.failed(Self.shortFFmpegError(err)))
+                        return
+                    }
                 }
 
-                let session = FFmpegKit.execute(
-                    withArgumentsAsync: command,
-                    withCompleteCallback: completeCallback,
-                    withLogCallback: logCallback,
-                    withStatisticsCallback: statisticsCallback
-                )
-
-                if let session {
-                    self.storeActiveSession(session)
-                    if self.cancelled { self.cancel() }
+                if self.cancelled {
+                    Diagnostics.info("FFmpeg cancelled", category: .ffmpeg)
+                    continuation.yield(EncodingProgress.cancelled())
                 } else {
-                    continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg failed to start a session")))
-                    continuation.finish()
+                    Diagnostics.info("FFmpeg succeeded", category: .ffmpeg)
+                    continuation.yield(EncodingProgress.succeeded())
                 }
             }
 
@@ -189,104 +165,32 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         }
     }
 
-    // MARK: - Multi-command (synchronous, for GIF two-pass / target-size two-pass)
-
-    private func runMultiCommand(
-        _ commands: [[String]],
-        source: URL
-    ) -> AsyncStream<EncodingProgress> {
-        AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
-            continuation.yield(EncodingProgress.running(fraction: 0, message: String(localized: "Starting…")))
-
-            Task.detached { [weak self] in
-                guard let self else { continuation.finish(); return }
-                if self.cancelled {
-                    continuation.yield(EncodingProgress.cancelled())
-                    continuation.finish()
-                    return
+    /// Runs one command to completion. Returns nil when no session could start.
+    private func execute(
+        _ command: [String],
+        onStatistics: @escaping (Statistics) -> Void
+    ) async -> FFmpegSession? {
+        let session: FFmpegSession? = await withCheckedContinuation { continuation in
+            let started = FFmpegKit.execute(
+                withArgumentsAsync: command,
+                withCompleteCallback: { continuation.resume(returning: $0) },
+                withLogCallback: { log in
+                    Diagnostics.shared.appendFFmpegLine(log?.getMessage() ?? "")
+                },
+                withStatisticsCallback: { [weak self] stats in
+                    guard let self, !self.cancelled, let stats else { return }
+                    onStatistics(stats)
                 }
-
-                let total = Double(commands.count)
-                Self.cleanPassLogs()
-                defer { Self.cleanPassLogs() }
-                Diagnostics.shared.beginFFmpegSession()
-
-                for (i, cmd) in commands.enumerated() {
-                    if self.cancelled { break }
-
-                    let phaseLabel = commands.count > 1 ? "\(i + 1)/\(commands.count)" : String(localized: "Encoding…")
-                    continuation.yield(EncodingProgress.running(
-                        fraction: Double(i) / total,
-                        message: phaseLabel
-                    ))
-                    Diagnostics.info(
-                        "FFmpeg multi-command pass",
-                        category: .ffmpeg,
-                        metadata: [
-                            "pass": "\(i + 1)/\(commands.count)",
-                            "args": Self.redactedArgsSummary(cmd),
-                        ]
-                    )
-
-                    // Synchronous execution — blocks until done.
-                    let session = FFmpegKit.execute(withArguments: cmd)
-
-                    // Extract result.
-                    guard let session else {
-                        Diagnostics.error("FFmpeg session was nil", category: .ffmpeg)
-                        continuation.yield(EncodingProgress.failed(String(localized: "ffmpeg session was nil")))
-                        continuation.finish()
-                        return
-                    }
-
-                    // Capture session output into diagnostics ring.
-                    if let out = session.getOutput(), !out.isEmpty {
-                        for line in out.split(separator: "\n", omittingEmptySubsequences: false) {
-                            Diagnostics.shared.appendFFmpegLine(String(line))
-                        }
-                    }
-
-                    let rc = session.getReturnCode()
-                    if rc?.isValueSuccess() == true {
-                        // Progress for this pass.
-                        continuation.yield(EncodingProgress.running(
-                            fraction: Double(i + 1) / total,
-                            message: commands.count > 1 ? "\(i + 1)/\(commands.count) " + String(localized: "Done") : nil
-                        ))
-                    } else if rc?.isValueCancel() == true || self.cancelled {
-                        Diagnostics.info("FFmpeg cancelled", category: .ffmpeg)
-                        continuation.yield(EncodingProgress.cancelled())
-                        continuation.finish()
-                        return
-                    } else {
-                        let err = session.getFailStackTrace() ?? session.getOutput() ?? "unknown error"
-                        let tail = Diagnostics.shared.takeFFmpegSessionLog()
-                        Diagnostics.error(
-                            "FFmpeg multi-pass failed",
-                            category: .ffmpeg,
-                            metadata: [
-                                "pass": "\(i + 1)",
-                                "returnCode": rc.map { "\($0.getValue())" } ?? "nil",
-                                "detail": err,
-                                "logTail": String(tail.suffix(1500)),
-                            ]
-                        )
-                        continuation.yield(EncodingProgress.failed(Self.shortFFmpegError(err)))
-                        continuation.finish()
-                        return
-                    }
-                }
-
-                if !self.cancelled {
-                    continuation.yield(EncodingProgress.succeeded())
-                }
-                continuation.finish()
+            )
+            guard let started else {
+                continuation.resume(returning: nil)
+                return
             }
-
-            continuation.onTermination = { [weak self] _ in
-                self?.cancel()
-            }
+            self.storeActiveSession(started)
+            if self.cancelled { self.cancel() }
         }
+        clearActiveSession()
+        return session
     }
 
     // MARK: - Image conversion (ImageIO, no ffmpeg)
@@ -513,9 +417,10 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         }
 
         // In-memory two-pass: analyse full clip for palette, then dither.
+        // min(iw, …) keeps small sources from being upscaled.
         // sierra2_4a = smooth error-diffusion (best general photographic dither).
         let filter =
-            "[0:v]fps=\(fps),scale=\(maxRes):-2:flags=lanczos,split[s0][s1];" +
+            "[0:v]fps=\(fps),scale='min(iw,\(maxRes))':-2:flags=lanczos,split[s0][s1];" +
             "[s0]palettegen=stats_mode=full:max_colors=\(paletteSize):reserve_transparent=0[p];" +
             "[s1][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
 
@@ -537,13 +442,13 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
         source: URL,
         destination: URL
     ) -> [[String]] {
-        // Effective duration: the trim window when set, otherwise the probed source.
-        let duration = profile.trimEnd > 0
-            ? max(0.1, profile.trimEnd - profile.trimStart)
-            : (profile.sourceDurationSeconds ?? 0)
-        let targetBitrate: Int? = duration > 0
-            ? max(100_000, Int(Double(profile.targetFileSizeBytes) * 8.0 * 0.9 / duration))
-            : nil
+        // A target above the source size would only inflate the file.
+        let sourceBytes = (try? source.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+        let targetBytes = min(Double(profile.targetFileSizeBytes), sourceBytes.map(Double.init) ?? .infinity)
+        // Leaves 10% for overhead and room for the 128k audio track.
+        let targetBitrate = profile.encodedDuration(of: profile.sourceDurationSeconds).map {
+            max(100_000, Int(targetBytes * 8.0 * 0.9 / $0) - 128_000)
+        }
 
         var trimArgs: [String] = []
         if profile.isTrimmed {
@@ -567,7 +472,7 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
             codecArgs += ["-b:v", "0", "-crf", "\(profile.qualityCRF ?? 32)"]
         }
         if profile.id == .nextGenWeb {
-            codecArgs += ["-cpu-used", "4", "-row-mt", "1"]
+            codecArgs += Self.av1SpeedArgs
         }
 
         var vfArgs: [String] = []
@@ -601,11 +506,15 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
 
     // MARK: - Filters
 
-    /// Caps the longest side without ever upscaling.
+    /// On cancel FFmpeg still encodes every frame libaom has queued. The default
+    /// 35-frame lookahead kept the CPU busy long after the user pressed Cancel.
+    private static let av1SpeedArgs = ["-cpu-used", "6", "-row-mt", "1", "-lag-in-frames", "16"]
+
+    /// Caps the shorter side ("720p" = 1280×720) without ever upscaling.
     /// -2 on the untouched axis keeps the derived dimension even for 4:2:0.
     private static func scaleFilter(maxResolution: Int) -> String {
         let cap = max(2, maxResolution)
-        return "scale='if(gt(iw,ih),min(iw,\(cap)),-2)':'if(gt(iw,ih),-2,min(ih,\(cap)))'"
+        return "scale='if(gt(iw,ih),-2,min(iw,\(cap)))':'if(gt(iw,ih),min(ih,\(cap)),-2)'"
     }
 
     /// Two-pass writes -passlogfile artefacts into tmp; clear them between runs.
@@ -644,14 +553,12 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
                 "-y",
                 "-i", source.path,
                 "-c:v", "libaom-av1",
-                "-cpu-used", "4",
-                "-row-mt", "1",
                 "-crf", "\(crf ?? 32)",
                 "-b:v", "0",
                 "-c:a", "aac",
                 "-b:a", "128k",
                 "-movflags", "+faststart",
-            ]
+            ] + Self.av1SpeedArgs
 
         case .convertToGIF:
             // GIF is handled by gifCommand() via commands(for:) — never reaches here.
@@ -718,7 +625,9 @@ final class FFmpegEngine: MediaEncoderProtocol, @unchecked Sendable {
             args = [
                 "-y",
                 "-i", source.path,
-                "-map", "0",
+                // Not "-map 0": data streams can carry timed GPS, which
+                // -map_metadata doesn't touch.
+                "-map", "0:v?", "-map", "0:a?", "-map", "0:s?",
                 "-c", "copy",
                 "-map_metadata", "-1",
                 "-map_chapters", "-1",

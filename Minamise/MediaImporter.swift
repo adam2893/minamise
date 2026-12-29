@@ -54,10 +54,10 @@ enum MediaImporter {
     /// (not `Data.self`), so large videos are not fully buffered in RAM.
     /// Falls back to `Data` only for small still images when file transfer fails.
     @MainActor
-    static func persistPhotosPickerItem(_ item: PhotosPickerItem) async -> URL? {
+    static func persistPhotosPickerItem(_ item: PhotosPickerItem) async -> PhotosStagedFile? {
         // 1) Preferred: FileRepresentation (movie / image / generic data).
         if let staged = try? await item.loadTransferable(type: PhotosStagedFile.self) {
-            return staged.url
+            return staged
         }
 
         // 2) Fallback: Data — acceptable for stills; may fail for large videos.
@@ -81,7 +81,7 @@ enum MediaImporter {
         let url = docs.appendingPathComponent("photos-\(UUID().uuidString).\(ext)")
         do {
             try data.write(to: url, options: .atomic)
-            return url
+            return PhotosStagedFile(url: url, name: url.lastPathComponent)
         } catch {
             return nil
         }
@@ -167,7 +167,7 @@ enum MediaImporter {
 
         guard let entries = try? FileManager.default.contentsOfDirectory(
             at: docs,
-            includingPropertiesForKeys: [.creationDateKey]
+            includingPropertiesForKeys: [.addedToDirectoryDateKey]
         ) else { return }
 
         // Staged inputs can go after an hour; results stay a week so the user has
@@ -178,7 +178,10 @@ enum MediaImporter {
             let name = url.lastPathComponent
             let isOutput = name.hasPrefix("minamised-")
             guard isOutput || name.hasPrefix("input-") || name.hasPrefix("photos-") else { continue }
-            guard let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate else { continue }
+            // Not creationDate: copies keep the original's, so a fresh import of an
+            // old file would look stale.
+            guard let date = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate
+            else { continue }
             if date < (isOutput ? outputCutoff : inputCutoff) {
                 try? FileManager.default.removeItem(at: url)
                 SpotlightIndexer.remove(identifier: name)
@@ -215,7 +218,8 @@ enum MediaImporter {
         currentURL: URL?,
         profile: EncodingProfile,
         durationSeconds: Double?,
-        sourcePixelSize: CGSize? = nil
+        sourcePixelSize: CGSize? = nil,
+        sourceFrameRate: Double? = nil
     ) -> SizeEstimate? {
         guard currentBytes > 0 else { return nil }
 
@@ -226,6 +230,28 @@ enum MediaImporter {
                 profile: profile,
                 durationSeconds: durationSeconds,
                 sourcePixelSize: sourcePixelSize
+            )
+        }
+
+        // Hardware encodes hit a known bitrate, so use the encoder's own maths.
+        if profile.engine == .hardware,
+           let sourcePixelSize, sourcePixelSize.width > 0,
+           let durationSeconds, durationSeconds > 0,
+           let encoded = profile.encodedDuration(of: durationSeconds) {
+            let audioBitrate = 128_000
+            let videoBitrate = HardwareEncoder.videoBitrate(
+                for: profile,
+                sourceSize: sourcePixelSize,
+                frameRate: sourceFrameRate ?? 30,
+                sourceBitrate: Double(currentBytes) * 8 / durationSeconds,
+                sourceDuration: durationSeconds,
+                audioBitrate: audioBitrate
+            )
+            let bytes = Double(videoBitrate + audioBitrate) * encoded / 8
+            return SizeEstimate(
+                currentBytes: currentBytes,
+                estimatedBytes: max(Int64(bytes), 1024),
+                savingsPercent: Int((1 - bytes / Double(currentBytes)) * 100)
             )
         }
 
@@ -276,17 +302,11 @@ enum MediaImporter {
         durationSeconds: Double?,
         sourcePixelSize: CGSize?
     ) -> SizeEstimate? {
-        let duration: Double
-        if profile.trimEnd > 0 {
-            duration = max(0.1, profile.trimEnd - profile.trimStart)
-        } else if let durationSeconds, durationSeconds > 0 {
-            duration = durationSeconds
-        } else {
-            return nil
-        }
+        guard let duration = profile.encodedDuration(of: durationSeconds) else { return nil }
 
         let requested = profile.maxResolution > 0 ? profile.maxResolution : 1080
-        let outputWidth = Double(max(720, min(1920, requested)))
+        let cap = Double(max(720, min(1920, requested)))
+        let outputWidth = min(cap, sourcePixelSize.map { max(1, Double($0.width)) } ?? cap)
         let aspect: Double
         if let sourcePixelSize, sourcePixelSize.width > 0, sourcePixelSize.height > 0 {
             aspect = Double(sourcePixelSize.width / sourcePixelSize.height)
@@ -334,6 +354,8 @@ enum MediaImporter {
 /// stream to disk instead of loading entirely into memory as `Data`.
 struct PhotosStagedFile: Transferable {
     let url: URL
+    /// Name Photos gave the file, for display.
+    let name: String
 
     static var transferRepresentation: some TransferRepresentation {
         // Movies / videos (primary failure mode for Data.self).
@@ -341,14 +363,14 @@ struct PhotosStagedFile: Transferable {
             SentTransferredFile(file.url)
         } importing: { received in
             let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: "mov")
-            return PhotosStagedFile(url: dest)
+            return PhotosStagedFile(url: dest, name: received.file.lastPathComponent)
         }
 
         FileRepresentation(contentType: .video) { file in
             SentTransferredFile(file.url)
         } importing: { received in
             let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: "mp4")
-            return PhotosStagedFile(url: dest)
+            return PhotosStagedFile(url: dest, name: received.file.lastPathComponent)
         }
 
         // Still images (HEIC/JPEG/PNG).
@@ -357,7 +379,7 @@ struct PhotosStagedFile: Transferable {
         } importing: { received in
             let ext = received.file.pathExtension.isEmpty ? "heic" : received.file.pathExtension
             let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: ext)
-            return PhotosStagedFile(url: dest)
+            return PhotosStagedFile(url: dest, name: received.file.lastPathComponent)
         }
 
         // Generic audiovisual / data fallback (Live Photos stills, odd containers).
@@ -365,7 +387,7 @@ struct PhotosStagedFile: Transferable {
             SentTransferredFile(file.url)
         } importing: { received in
             let dest = try MediaImporter.stageReceivedFile(received.file, preferredExtension: nil)
-            return PhotosStagedFile(url: dest)
+            return PhotosStagedFile(url: dest, name: received.file.lastPathComponent)
         }
     }
 }

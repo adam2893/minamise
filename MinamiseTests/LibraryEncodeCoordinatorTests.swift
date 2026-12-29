@@ -37,4 +37,31 @@ final class LibraryEncodeCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(coordinator.overallFraction, 0.625, accuracy: 0.0001)
     }
+
+    func testEditedVersionIsPreferredOverOriginal() {
+        XCTAssertEqual(LibraryEncodeCoordinator.preferredTypes(for: .image).first, .fullSizePhoto)
+        XCTAssertEqual(LibraryEncodeCoordinator.preferredTypes(for: .video).first, .fullSizeVideo)
+    }
+
+    func testResultMustBeSmallerToReplaceOriginal() async throws {
+        let folder = FileManager.default.temporaryDirectory
+        let source = folder.appendingPathComponent("\(UUID().uuidString).jpg")
+        let output = folder.appendingPathComponent("\(UUID().uuidString).heic")
+        defer {
+            try? FileManager.default.removeItem(at: source)
+            try? FileManager.default.removeItem(at: output)
+        }
+        try Data(count: 100).write(to: source)
+
+        try Data(count: 50).write(to: output)
+        try await LibraryEncodeCoordinator.validate(output: output, against: source, mediaType: .image)
+
+        for size in [0, 100, 200] {
+            try Data(count: size).write(to: output)
+            do {
+                try await LibraryEncodeCoordinator.validate(output: output, against: source, mediaType: .image)
+                XCTFail("\(size) bytes must not replace a 100 byte original")
+            } catch {}
+        }
+    }
 }
