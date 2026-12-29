@@ -1,1 +1,1 @@
-Minamise: 動画・写真を圧縮
+Minamise: 動画圧縮・写真圧縮

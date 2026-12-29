@@ -1,1 +1,1 @@
-compresser,réduire,vidéo,photo,convertisseur,métadonnées,HEIC,MP3,lot,taille
+compresseur,compression,video,photo,convertir,convertisseur,mp4,heic,jpg,mp3,audio,stockage,exif

@@ -1,6 +1,7 @@
-What’s New in 1.0.2
-
-• Fixed metadata loss when converting images (e.g. RAW → JPEG) with Strip Metadata off — EXIF, GPS, and camera tags are preserved
-• Video encodes now keep container metadata when Strip Metadata is off
-• Strip Metadata still removes tags when enabled
-• Library Cleaner groundwork for a future update (not user-facing yet)
+• New Library Cleaner: find your largest videos and photos and save smaller copies
+• Smaller copies stay in the same albums, with their date and location
+• Warns you before starting if there isn’t enough free space
+• Save a whole batch at once
+• Long video jobs can keep going in the background on iOS 26 and later
+• Safer video conversion, better HDR handling and many bug fixes
+• Now also in German, Italian, Turkish and Russian

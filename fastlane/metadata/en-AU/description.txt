@@ -1,23 +1,26 @@
-Make videos, photos, and audio smaller — privately, right on your iPhone.
+Videos and photos filling up your iPhone? Make them smaller, without uploading them anywhere.
 
-Minamise is a free, ad-free media compressor for shrinking files, converting formats, processing batches, and removing metadata. Your media stays on your device.
+Minamise is a free video compressor with no ads. It shrinks videos, photos and audio, converts formats, and removes location data. Everything happens on your device.
 
-SHRINK VIDEO FAST
-Choose High Efficiency (HEVC) for smaller files on modern devices, or Max Compatibility (H.264) when you need broad playback support. Set a quality level, choose a sharing destination, or aim for a target file size.
+FIND WHAT IS TAKING UP SPACE
+Library Cleaner scans your Photos library for the largest videos and photos. Choose which to shrink, and Minamise saves smaller copies in the same albums. You decide whether the originals are deleted afterwards.
+
+COMPRESS VIDEO
+Pick High Efficiency (HEVC) for smaller files, or Max Compatibility (H.264) to play almost anywhere. Set the quality, choose where you plan to share it, or enter a target file size.
 
 COMPRESS AND CONVERT PHOTOS
-Convert images to JPEG, PNG, or HEIC. Compare before and after, then save the result where you need it.
+Convert HEIC to JPEG, or save as PNG or HEIC. Compare before and after with a slider.
 
-EXTRACT OR CONVERT AUDIO
-Extract audio from a video, or convert audio to MP3, M4A/AAC, WAV, FLAC, or Opus in OGG.
+GET THE AUDIO
+Extract audio from a video, or convert to MP3, M4A, WAV, FLAC or Opus.
 
-BATCH FILES, NOT STEPS
-Select multiple files from Files or Photos and process them as a queue. Create more than one output format from a single compatible file.
+DO MANY AT ONCE
+Queue up a whole batch from Photos or Files, then save the results together.
 
-SHARE WITH MORE PRIVACY
-Remove location, EXIF, and container metadata. Use Strip Metadata Only when you want to remove metadata without re-encoding.
+SHARE WITHOUT YOUR LOCATION
+Remove location, EXIF and other hidden details before you share.
 
-FREE AND ON-DEVICE
-Every profile is available without ads or feature unlocks. Media is processed locally; Minamise does not upload it to a server.
+FREE AND PRIVATE
+No ads, no account and no locked features. Your files are never uploaded. If you like the app, you can leave an optional tip.
 
-AV1 encoding is available as an experimental, software-based option and may take longer or use more battery.
+Good to know: savings depend on the original file. HDR video becomes standard range when compressed. AV1 is experimental and slow.

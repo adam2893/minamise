@@ -56,7 +56,7 @@ Does **not** submit for App Review. Confirm in App Store Connect, then submit ma
 |------|--------|
 | `name.txt` | ≤30 chars |
 | `subtitle.txt` | ≤30 chars |
-| `keywords.txt` | ≤100 **bytes** |
+| `keywords.txt` | ≤100 chars |
 | `description.txt` | ≤4000 chars |
 | `promotional_text.txt` | ≤170 chars |
 | `release_notes.txt` | What’s New |

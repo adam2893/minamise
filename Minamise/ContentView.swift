@@ -85,9 +85,9 @@ struct ContentView: View {
                     contentTypes: exporterContentTypes
                 ) { result in
                     switch result {
-                    case .success(let url):
+                    case .success:
+                        // Keep our own copy as the result: the app can't reopen the exported one.
                         viewModel.progress = .succeeded(message: String(localized: "Saved ✓"))
-                        viewModel.resultURL = url
                     case .failure(let error):
                         if (error as NSError).code != NSUserCancelledError {
                             viewModel.errorMessage = "Couldn't save: \(error.localizedDescription)"
@@ -126,7 +126,7 @@ struct ContentView: View {
             }
             optionsLinkSection
             savingsSection
-            if !viewModel.batchResults.isEmpty {
+            if viewModel.showsResultsList {
                 batchResultsSection
             } else if let url = viewModel.resultURL {
                 outputSection(url: url)

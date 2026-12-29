@@ -392,7 +392,7 @@ platform :ios do
       "name.txt" => [30, :chars],
       "subtitle.txt" => [30, :chars],
       "promotional_text.txt" => [170, :chars],
-      "keywords.txt" => [100, :bytes],
+      "keywords.txt" => [100, :chars],
       "description.txt" => [4000, :chars]
     }.each do |file, (limit, unit)|
       Dir[root.join("*/#{file}")].each do |path|

@@ -186,6 +186,11 @@ final class MinamiseViewModel {
         jobs.filter { $0.status == .succeeded && $0.resultURL != nil } + multiOutputResults
     }
 
+    /// One input with one output gets the detailed section, with the comparison.
+    var showsResultsList: Bool {
+        !batchResults.isEmpty && (isBatch || !multiOutputResults.isEmpty)
+    }
+
     // MARK: Private
 
     private var encodeTask: Task<Void, Never>?
@@ -1193,6 +1198,11 @@ final class MinamiseViewModel {
 #if DEBUG
     /// Seeds a demo image job for screenshots/UI tests (`-UI_TEST_DEMO_JOB`).
     func seedDemoJobForUITesting() {
+        // Screenshots use real files: comma-separated paths on the host Mac.
+        if let paths = ProcessInfo.processInfo.environment["UI_TEST_DEMO_FILES"] {
+            handleImportedURLs(paths.split(separator: ",").map { URL(fileURLWithPath: String($0)) })
+            return
+        }
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("demo-\(UUID().uuidString).jpg")
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 800))

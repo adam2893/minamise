@@ -177,6 +177,17 @@ final class MinamiseViewModelTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: original.path))
     }
 
+    func testSingleResultGetsTheDetailedSection() throws {
+        let viewModel = MinamiseViewModel()
+        let url = try tempFile("a.jpg")
+        let job = BatchJob(sourceURL: url, status: .succeeded, resultURL: url)
+        viewModel.jobs = [job]
+        XCTAssertFalse(viewModel.showsResultsList)
+        XCTAssertNotNil(viewModel.resultURL)
+        viewModel.jobs.append(BatchJob(sourceURL: url, status: .succeeded, resultURL: url))
+        XCTAssertTrue(viewModel.showsResultsList)
+    }
+
     func testISO6709Parsing() throws {
         let bangkok = try XCTUnwrap(MinamiseViewModel.coordinate(iso6709: "+13.7563+100.5018+004.000/"))
         XCTAssertEqual(bangkok.coordinate.latitude, 13.7563, accuracy: 0.0001)

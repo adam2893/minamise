@@ -1,5 +1,6 @@
-Nouveautés de la 1.0.2
-
-• Correction : les métadonnées (EXIF, GPS) sont conservées à la conversion d’images si « Retirer les métadonnées » est désactivé
-• Les métadonnées vidéo sont aussi conservées dans ce cas
-• Activé, le retrait des balises fonctionne toujours
+• Nouveau nettoyeur de photothèque : trouvez vos vidéos et photos les plus lourdes et enregistrez des copies plus légères
+• Les copies conservent albums, date et lieu
+• Avertissement si l’espace libre est insuffisant
+• Enregistrez tout un lot d’un coup
+• Les longues vidéos peuvent continuer en arrière-plan sur iOS 26 et versions ultérieures
+• Conversion plus sûre et nombreuses corrections

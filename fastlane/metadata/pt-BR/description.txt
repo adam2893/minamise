@@ -2,6 +2,9 @@ Deixe vídeos, fotos e áudio menores — com privacidade, no seu iPhone.
 
 Minamise é um compressor de mídia gratuito e sem anúncios para reduzir arquivos, converter formatos, processar em lote e remover metadados. Sua mídia permanece no dispositivo.
 
+LIMPE SUA FOTOTECA
+Encontre os vídeos e fotos que mais ocupam espaço, escolha quais reduzir e salve cópias menores no app Fotos. Você decide se os originais serão apagados depois.
+
 REDUZA VÍDEOS RÁPIDO
 Escolha Alta Eficiência (HEVC) para arquivos menores em aparelhos modernos, ou Máxima Compatibilidade (H.264) para reprodução ampla. Defina qualidade, destino ou tamanho alvo.
 

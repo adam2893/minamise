@@ -1,5 +1,6 @@
-Novedades de la 1.0.2
-
-• Corregido: al convertir imágenes (p. ej. RAW→JPEG) se conservan EXIF/GPS si Quitar metadatos está desactivado
-• Los metadatos de vídeo también se conservan en ese caso
-• Con la opción activada, se siguen eliminando
+• Nuevo limpiador de fototeca: encuentra tus vídeos y fotos más grandes y guarda copias más pequeñas
+• Las copias conservan álbumes, fecha y ubicación
+• Aviso si no hay suficiente espacio libre
+• Guarda un lote completo de una vez
+• Los vídeos largos pueden seguir en segundo plano en iOS 26 y posteriores
+• Conversión más segura y muchas correcciones

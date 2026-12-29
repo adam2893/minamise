@@ -1,1 +1,1 @@
-kompres,perkecil,video,foto,konverter,metadata,HEIC,MP3,batch,ukuran
+kompresor,kecilkan,konverter,ubah,format,mp4,heic,jpg,mp3,ekstrak,penyimpanan,metadata,gambar

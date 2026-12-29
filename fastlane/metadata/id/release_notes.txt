@@ -1,5 +1,6 @@
-Yang baru di 1.0.2
-
-• Perbaikan: konversi gambar (mis. RAW→JPEG) mempertahankan EXIF/GPS saat Hapus metadata mati
-• Metadata video juga dipertahankan dalam kasus itu
-• Saat opsi aktif, tag tetap dihapus
+• Pembersih Pustaka baru: temukan video dan foto terbesar dan simpan salinan yang lebih kecil
+• Salinan tetap di album yang sama, dengan tanggal dan lokasinya
+• Peringatan jika ruang kosong tidak cukup
+• Simpan semua hasil sekaligus
+• Video panjang dapat berlanjut di latar belakang pada iOS 26 dan lebih baru
+• Konversi lebih aman dan banyak perbaikan
