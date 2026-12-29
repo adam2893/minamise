@@ -52,6 +52,41 @@ final class HardwareEncoderTests: XCTestCase {
         XCTAssertTrue(values.contains("TestCamera"), "\(values)")
     }
 
+    func testDateAndPlaceSurviveInMP4() async throws {
+        func item(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
+            let item = AVMutableMetadataItem()
+            item.identifier = identifier
+            item.value = value as NSString
+            item.dataType = kCMMetadataBaseDataType_UTF8 as String
+            return item
+        }
+        let source = try makeVideo(seconds: 1, metadata: [
+            item(.quickTimeMetadataCreationDate, "2024-03-02T10:11:12+0700"),
+            item(.quickTimeMetadataLocationISO6709, "+13.7563+100.5018/"),
+        ])
+        defer { try? FileManager.default.removeItem(at: source) }
+
+        for strip in [false, true] {
+            let output = FileManager.default.temporaryDirectory
+                .appendingPathComponent("hw-place-\(UUID().uuidString).mp4")
+            defer { try? FileManager.default.removeItem(at: output) }
+            var profile = EncodingProfile.preset(for: .highEfficiency)
+            profile.stripMetadata = strip
+            let events = await run(HardwareEncoder(codec: .hevc), source: source, destination: output, profile: profile)
+            XCTAssertEqual(events.last?.phase, .succeeded, events.last?.message ?? "no terminal event")
+
+            let captured = await MinamiseViewModel.captureInfo(of: output)
+            if strip {
+                XCTAssertNil(captured.date)
+                XCTAssertNil(captured.location)
+            } else {
+                XCTAssertEqual(captured.date, ISO8601DateFormatter().date(from: "2024-03-02T10:11:12+07:00"))
+                XCTAssertEqual(captured.location?.coordinate.latitude ?? 0, 13.7563, accuracy: 0.001)
+                XCTAssertEqual(captured.location?.coordinate.longitude ?? 0, 100.5018, accuracy: 0.001)
+            }
+        }
+    }
+
     func testDownscaledEncodeSucceeds() async throws {
         let source = try makeVideo(seconds: 1)
         defer { try? FileManager.default.removeItem(at: source) }

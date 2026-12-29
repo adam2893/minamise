@@ -347,3 +347,8 @@
 "Scan Now" = "지금 스캔";
 "Scan Again" = "다시 스캔";
 "Live Photos are saved as still photos. Their originals are never deleted." = "라이브 포토는 정지 사진으로 저장됩니다. 원본은 절대 삭제되지 않습니다.";
+"Not enough free space. Free up about %@ and try again." = "여유 공간이 부족합니다. 약 %@를 확보한 후 다시 시도하세요.";
+"Save All…" = "모두 저장…";
+"iCloud items" = "iCloud 항목";
+"iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept." = "iCloud 항목은 먼저 다운로드되며 크기는 추정치입니다. HDR 비디오는 SDR로 변환되므로 원본이 유지됩니다.";
+"Downloading from iCloud…" = "iCloud에서 다운로드 중…";

@@ -74,7 +74,7 @@ enum PhotoLibraryScanner {
             UTType(resource.uniformTypeIdentifier)?.conforms(to: .rawImage) == true
         }
 
-        func snapshot(bytes: Int64, codec: String?) -> LibraryAssetSnapshot {
+        func snapshot(bytes: Int64, codec: String?, isInICloud: Bool = false) -> LibraryAssetSnapshot {
             LibraryAssetSnapshot(
                 mediaType: mediaType,
                 fileSize: bytes,
@@ -86,16 +86,29 @@ enum PhotoLibraryScanner {
                 isLivePhoto: asset.mediaSubtypes.contains(.photoLive),
                 isCinematic: asset.mediaSubtypes.contains(.videoCinematic),
                 isHighFrameRate: asset.mediaSubtypes.contains(.videoHighFrameRate),
-                isTimelapse: asset.mediaSubtypes.contains(.videoTimelapse)
+                isTimelapse: asset.mediaSubtypes.contains(.videoTimelapse),
+                isInICloud: isInICloud
             )
         }
 
         // Opening the file is the slow part; skip items no size could qualify.
-        guard LibraryHeuristics.isCandidate(snapshot(bytes: .max, codec: nil), settings: settings),
-              let file = await PhotoLibraryProbe.localFile(for: asset)
-        else { return nil }
+        guard LibraryHeuristics.isCandidate(snapshot(bytes: .max, codec: nil), settings: settings) else { return nil }
 
-        let measured = snapshot(bytes: file.bytes, codec: file.codec)
+        let measured: LibraryAssetSnapshot
+        if let file = await PhotoLibraryProbe.localFile(for: asset) {
+            measured = snapshot(bytes: file.bytes, codec: file.codec)
+        } else if settings.downloadFromICloud {
+            let bytes = LibraryHeuristics.estimatedBytes(
+                mediaType: mediaType,
+                pixels: asset.pixelWidth * asset.pixelHeight,
+                duration: asset.duration,
+                uniformTypeIdentifier: original?.uniformTypeIdentifier,
+                isRAW: isRAW
+            )
+            measured = snapshot(bytes: bytes, codec: nil, isInICloud: true)
+        } else {
+            return nil
+        }
         guard LibraryHeuristics.isCandidate(measured, settings: settings) else { return nil }
         return LibraryCandidate(
             assetIdentifier: asset.localIdentifier,

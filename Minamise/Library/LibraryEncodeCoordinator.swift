@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import Observation
 import Photos
+import os
 import UniformTypeIdentifiers
 
 struct LibraryEncodeResult: Identifiable, Sendable {
@@ -18,6 +19,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
     case resourceMissing
     case encodeFailed(String?)
     case notSmaller
+    case notEnoughSpace(String)
     case photosSaveFailed
     case photosDeleteFailed
 
@@ -27,6 +29,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
         case .resourceMissing: return String(localized: "No original resource is available for this item.")
         case .encodeFailed(let message): return message ?? String(localized: "Encoding failed.")
         case .notSmaller: return String(localized: "The result saved too little space, so the original was kept.")
+        case .notEnoughSpace(let message): return message
         case .photosSaveFailed: return String(localized: "The result could not be saved to Photos.")
         case .photosDeleteFailed: return String(localized: "The original could not be deleted.")
         }
@@ -46,7 +49,10 @@ final class LibraryEncodeCoordinator {
     var state: State = .idle
     var currentName: String?
     var totalCount = 0
-    var currentFraction: Double = 0
+    var currentFraction: Double = 0 {
+        didSet { if isEncoding { lifecycle.update(overallFraction) } }
+    }
+    var isDownloading = false
     var completedCount = 0
     var failedCount = 0
     var results: [LibraryEncodeResult] = []
@@ -55,6 +61,7 @@ final class LibraryEncodeCoordinator {
 
     private let lifecycle = EncodeLifecycle()
     private var activeEngine: (any MediaEncoderProtocol)?
+    private var activeDownload: AssetDownload?
     private var cancelled = false
 
     var isEncoding: Bool { state == .running }
@@ -76,11 +83,13 @@ final class LibraryEncodeCoordinator {
         deleteWarning = nil
         cancelled = false
         state = .running
-        lifecycle.begin(name: "Minamise.Library")
+        lifecycle.begin(name: "Minamise.Library", isLong: candidates.contains(where: \.isVideo)) { [weak self] in
+            self?.cancel()
+        }
         var replacedIdentifiers: [String] = []
 
         defer {
-            lifecycle.end()
+            lifecycle.end(success: !cancelled)
             activeEngine = nil
             state = cancelled ? .cancelled : .finished
         }
@@ -94,6 +103,13 @@ final class LibraryEncodeCoordinator {
             currentFraction = 0
 
             do {
+                // The copy we work on plus the result, at worst.
+                if let message = MediaImporter.spaceError(
+                    needed: candidate.fileSize * 2,
+                    available: MediaImporter.availableBytes()
+                ) {
+                    throw LibraryEncodeError.notEnoughSpace(message)
+                }
                 let staged = try await stage(candidate, settings: settings)
                 defer { try? FileManager.default.removeItem(at: staged) }
                 if cancelled || Task.isCancelled { throw CancellationError() }
@@ -113,7 +129,8 @@ final class LibraryEncodeCoordinator {
                     engine: engine,
                     source: staged,
                     destination: output,
-                    profile: profile
+                    profile: profile,
+                    progressStart: candidate.isInICloud ? 0.5 : 0
                 )
                 activeEngine = nil
 
@@ -134,7 +151,9 @@ final class LibraryEncodeCoordinator {
                     replacing: candidate
                 )
                 SavingsTracker.record(inputBytes: inputBytes, outputBytes: outputBytes)
-                if Self.mayDeleteOriginal(of: candidate) {
+                // The HDR warning only covers videos that were already on the device.
+                let lostUnseenHDR = candidate.isInICloud && candidate.isVideo ? await Self.isHDR(staged) : false
+                if Self.mayDeleteOriginal(of: candidate), !lostUnseenHDR {
                     replacedIdentifiers.append(candidate.assetIdentifier)
                 }
 
@@ -175,6 +194,7 @@ final class LibraryEncodeCoordinator {
 
     func cancel() {
         cancelled = true
+        activeDownload?.cancel()
         activeEngine?.cancel()
     }
 
@@ -216,20 +236,49 @@ final class LibraryEncodeCoordinator {
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = settings.downloadFromICloud
 
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            PHAssetResourceManager.default().writeData(
-                for: resource,
-                toFile: staged,
-                options: options
-            ) { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume()
+        if candidate.isInICloud {
+            isDownloading = true
+            // Downloading fills the first half of this item's progress.
+            options.progressHandler = { [weak self] fraction in
+                Task { @MainActor in
+                    guard let self, self.isDownloading else { return }
+                    self.currentFraction = fraction / 2
                 }
             }
         }
+        let download = AssetDownload()
+        activeDownload = download
+        defer {
+            activeDownload = nil
+            isDownloading = false
+        }
+        do {
+            try await download.write(resource, to: staged, options: options)
+        } catch {
+            try? FileManager.default.removeItem(at: staged)
+            throw error
+        }
         return staged
+    }
+
+    private nonisolated static func isHDR(_ url: URL) async -> Bool {
+        guard let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first,
+              let formats = try? await track.load(.formatDescriptions)
+        else { return false }
+        return HDRDetector.kind(for: formats) != nil
+    }
+
+    /// Ordinary albums holding the original. Shared albums are left out: adding to
+    /// one would publish the new copy to other people.
+    private static func albums(containing asset: PHAsset) -> [PHAssetCollection] {
+        var albums: [PHAssetCollection] = []
+        PHAssetCollection.fetchAssetCollectionsContaining(asset, with: .album, options: nil)
+            .enumerateObjects { album, _, _ in
+                if album.assetCollectionSubtype != .albumCloudShared, album.canPerform(.addContent) {
+                    albums.append(album)
+                }
+            }
+        return albums
     }
 
     /// Full-size resources exist only on edited assets and hold what the user sees,
@@ -306,12 +355,13 @@ final class LibraryEncodeCoordinator {
         engine: any MediaEncoderProtocol,
         source: URL,
         destination: URL,
-        profile: EncodingProfile
+        profile: EncodingProfile,
+        progressStart: Double
     ) async -> EncodingProgress? {
         var last: EncodingProgress?
         for await event in engine.encode(source: source, destination: destination, profile: profile) {
             last = event
-            currentFraction = event.fraction
+            currentFraction = progressStart + event.fraction * (1 - progressStart)
             if cancelled || Task.isCancelled {
                 engine.cancel()
                 break
@@ -328,6 +378,7 @@ final class LibraryEncodeCoordinator {
             withLocalIdentifiers: [candidate.assetIdentifier],
             options: nil
         ).firstObject
+        let albums = original.map(Self.albums(containing:)) ?? []
         var placeholder: PHObjectPlaceholder?
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -348,6 +399,11 @@ final class LibraryEncodeCoordinator {
                     request?.isFavorite = original.isFavorite
                 }
                 placeholder = request?.placeholderForCreatedAsset
+                if let placeholder {
+                    for album in albums {
+                        PHAssetCollectionChangeRequest(for: album)?.addAssets([placeholder] as NSArray)
+                    }
+                }
             } completionHandler: { success, error in
                 if success {
                     continuation.resume()
@@ -378,6 +434,67 @@ final class LibraryEncodeCoordinator {
                     continuation.resume(throwing: error ?? LibraryEncodeError.photosDeleteFailed)
                 }
             }
+        }
+    }
+}
+
+/// Copies one Photos resource to a file. Unlike `writeData(for:)`, it can be
+/// cancelled, which matters when the item first has to come from iCloud.
+final class AssetDownload: @unchecked Sendable {
+    private struct State {
+        var continuation: CheckedContinuation<Void, Error>?
+        var requestID: PHAssetResourceDataRequestID?
+        var isFinished = false
+    }
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func write(_ resource: PHAssetResource, to url: URL, options: PHAssetResourceRequestOptions) async throws {
+        try Data().write(to: url)
+        let file = try FileHandle(forWritingTo: url)
+        defer { try? file.close() }
+
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let alreadyCancelled = state.withLock { state in
+                if !state.isFinished { state.continuation = continuation }
+                return state.isFinished
+            }
+            guard !alreadyCancelled else {
+                continuation.resume(throwing: CancellationError())
+                return
+            }
+            let id = PHAssetResourceManager.default().requestData(
+                for: resource,
+                options: options,
+                dataReceivedHandler: { [self] data in
+                    do {
+                        try file.write(contentsOf: data)
+                    } catch {
+                        finish(error)
+                    }
+                },
+                completionHandler: { [self] error in finish(error) }
+            )
+            state.withLock { $0.requestID = id }
+        }
+    }
+
+    func cancel() { finish(CancellationError()) }
+
+    /// Only the first outcome counts; a failure also stops the request.
+    private func finish(_ error: Error?) {
+        let (continuation, id) = state.withLock { state in
+            defer {
+                state.continuation = nil
+                state.isFinished = true
+            }
+            return (state.isFinished ? nil : state.continuation, state.requestID)
+        }
+        guard let continuation else { return }
+        if let error {
+            if let id { PHAssetResourceManager.default().cancelDataRequest(id) }
+            continuation.resume(throwing: error)
+        } else {
+            continuation.resume()
         }
     }
 }

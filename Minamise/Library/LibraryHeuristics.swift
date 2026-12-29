@@ -50,6 +50,28 @@ enum LibraryHeuristics {
         return snapshot.fileSize >= settings.minPhotoBytes
     }
 
+    /// Typical size of an item we can't read because it is only in iCloud. Photos has
+    /// no public API for the real size.
+    static func estimatedBytes(
+        mediaType: EncodingProfile.MediaType,
+        pixels: Int,
+        duration: Double,
+        uniformTypeIdentifier: String?,
+        isRAW: Bool
+    ) -> Int64 {
+        switch mediaType {
+        case .video:
+            // About 60 MB a minute at 1080p and 170 MB at 4K, as iPhones record HEVC.
+            return Int64(duration * 1_000_000 * pow(Double(pixels) / (1920 * 1080), 0.75))
+        case .image:
+            let type = uniformTypeIdentifier?.lowercased() ?? ""
+            let bytesPerPixel = isRAW ? 2 : type.contains("hei") ? 0.15 : type.contains("png") ? 1 : 0.35
+            return Int64(Double(pixels) * bytesPerPixel)
+        case .audio:
+            return 0
+        }
+    }
+
     static func sorted(_ candidates: [LibraryCandidate], by order: LibrarySortOrder) -> [LibraryCandidate] {
         switch order {
         case .largest:

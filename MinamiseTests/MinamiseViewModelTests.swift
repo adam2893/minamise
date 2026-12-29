@@ -127,6 +127,66 @@ final class MinamiseViewModelTests: XCTestCase {
         }
     }
 
+    func testStartIsRefusedWithoutFreeSpace() throws {
+        let viewModel = MinamiseViewModel()
+        viewModel.jobs = [BatchJob(sourceURL: try tempFile("a.jpg"))]
+        viewModel.availableBytes = { 50_000_000 }
+        viewModel.startEncoding()
+        XCTAssertFalse(viewModel.isEncoding)
+        XCTAssertNotNil(viewModel.errorMessage)
+
+        XCTAssertNotNil(MediaImporter.spaceError(needed: 1_000_000_000, available: 1_050_000_000))
+        XCTAssertNil(MediaImporter.spaceError(needed: 1_000_000_000, available: 1_200_000_000))
+        XCTAssertNil(MediaImporter.spaceError(needed: 1_000_000_000, available: nil))
+    }
+
+    func testBatchDropsCopiesThatReachedPhotos() async throws {
+        let saved = UserDefaults.standard.string(forKey: SaveDestination.storageKey)
+        defer { UserDefaults.standard.set(saved, forKey: SaveDestination.storageKey) }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image {
+            $0.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        let viewModel = MinamiseViewModel()
+        viewModel.saveDestination = .photos
+        var outputs: [URL] = []
+        viewModel.photosSaver = { outputs.append($0); return nil }
+        for name in ["a.jpg", "b.jpg"] {
+            let url = try tempFile(name)
+            try XCTUnwrap(image.jpegData(compressionQuality: 0.9)).write(to: url)
+            viewModel.jobs.append(BatchJob(sourceURL: url))
+        }
+        viewModel.profileKind = .convertToHEIC
+        viewModel.startEncoding()
+        try await waitUntilIdle(viewModel)
+
+        XCTAssertEqual(outputs.count, 2)
+        for url in outputs { XCTAssertFalse(FileManager.default.fileExists(atPath: url.path)) }
+        XCTAssertTrue(viewModel.jobs.allSatisfy { $0.status == .succeeded && $0.resultURL == nil })
+    }
+
+    func testClearingDeletesOnlyTheImportedCopy() async throws {
+        let original = try tempFile("a.mp4")
+        let viewModel = MinamiseViewModel()
+        try await importAndWait(original, into: viewModel)
+        let staged = try XCTUnwrap(viewModel.jobs.first?.sourceURL)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: staged.path))
+
+        viewModel.clearJobs()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: staged.path))
+        MediaImporter.discardStagedInput(original)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: original.path))
+    }
+
+    func testISO6709Parsing() throws {
+        let bangkok = try XCTUnwrap(MinamiseViewModel.coordinate(iso6709: "+13.7563+100.5018+004.000/"))
+        XCTAssertEqual(bangkok.coordinate.latitude, 13.7563, accuracy: 0.0001)
+        XCTAssertEqual(bangkok.coordinate.longitude, 100.5018, accuracy: 0.0001)
+        let sydney = try XCTUnwrap(MinamiseViewModel.coordinate(iso6709: "-33.8688+151.2093/"))
+        XCTAssertEqual(sydney.coordinate.latitude, -33.8688, accuracy: 0.0001)
+        XCTAssertNil(MinamiseViewModel.coordinate(iso6709: "nowhere"))
+        XCTAssertNil(MinamiseViewModel.coordinate(iso6709: "+99.0+100.0/"))
+    }
+
     func testCleanupKeepsFreshImportOfAnOldFile() async throws {
         let old = try tempFile("old.mp4")
         try FileManager.default.setAttributes(

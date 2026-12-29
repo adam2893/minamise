@@ -34,6 +34,12 @@ struct LibraryScanSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                Toggle("iCloud items", isOn: $viewModel.settings.downloadFromICloud)
+            } footer: {
+                Text("iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept.")
+            }
+
             Section("Sort") {
                 Picker("Order", selection: $viewModel.settings.sortOrder) {
                     Text("Largest first").tag(LibrarySortOrder.largest)

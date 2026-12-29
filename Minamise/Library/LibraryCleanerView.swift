@@ -322,7 +322,9 @@ struct LibraryCleanerView: View {
         VStack(spacing: 6) {
             ProgressView(value: coordinator.overallFraction)
             HStack {
-                Text(coordinator.currentName ?? "Working…")
+                Text(coordinator.isDownloading
+                    ? String(localized: "Downloading from iCloud…")
+                    : coordinator.currentName ?? String(localized: "Working…"))
                     .font(.caption)
                     .lineLimit(1)
                 Spacer()

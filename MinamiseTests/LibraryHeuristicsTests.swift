@@ -154,4 +154,21 @@ final class LibraryHeuristicsTests: XCTestCase {
         XCTAssertEqual(settings.minPhotoBytes, 3_000_000)
         XCTAssertEqual(settings.candidateLimit, 100)
     }
+
+    func testICloudSizeEstimatesAndCautiousSavings() {
+        let minute = LibraryHeuristics.estimatedBytes(
+            mediaType: .video, pixels: 1920 * 1080, duration: 60, uniformTypeIdentifier: nil, isRAW: false
+        )
+        XCTAssertEqual(minute, 60_000_000)
+        let heic = LibraryHeuristics.estimatedBytes(
+            mediaType: .image, pixels: 12_000_000, duration: 0, uniformTypeIdentifier: "public.heic", isRAW: false
+        )
+        XCTAssertEqual(heic, 1_800_000)
+
+        let video = LibraryCandidate(
+            assetIdentifier: "cloud", displayName: nil, pixelWidth: 1920, pixelHeight: 1080, creationDate: nil,
+            snapshot: LibraryAssetSnapshot(mediaType: .video, fileSize: minute, duration: 60, isInICloud: true)
+        )
+        XCTAssertEqual(video.estimatedSavedBytes.lowerBound, 0, "the codec is unknown, so nothing is promised")
+    }
 }

@@ -620,6 +620,15 @@ struct ContentView: View {
                     }
                 }
             }
+            let urls = succeeded.compactMap(\.resultURL)
+            if urls.count > 1 {
+                ShareLink(items: urls) {
+                    Label("Save All…", systemImage: "square.and.arrow.down.on.square")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("saveAllButton")
+            }
             Text("\(succeeded.count) " + String(localized: "ready") + " · \(viewModel.batchFailedCount) " + String(localized: "failed"))
                 .font(.caption)
                 .foregroundStyle(.secondary)

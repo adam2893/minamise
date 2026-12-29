@@ -15,6 +15,8 @@ struct LibraryCandidate: Identifiable, Equatable, Sendable {
     let isScreenshot: Bool
     let isRAW: Bool
     let isLivePhoto: Bool
+    /// Only in iCloud, so `fileSize` is an estimate and the codec is unknown.
+    let isInICloud: Bool
 
     var id: String { assetIdentifier }
     var isVideo: Bool { mediaType == .video }
@@ -41,12 +43,14 @@ struct LibraryCandidate: Identifiable, Equatable, Sendable {
         self.isScreenshot = snapshot.isScreenshot
         self.isRAW = snapshot.isRAW
         self.isLivePhoto = snapshot.isLivePhoto
+        self.isInICloud = snapshot.isInICloud
     }
 
     /// Fraction of the current file size expected to be saved, as a range.
     var estimatedSavingsFraction: ClosedRange<Double> {
         switch mediaType {
         case .video:
+            if isInICloud { return 0.0...0.55 }
             return isAlreadyHEVC ? 0.0...0.10 : 0.25...0.55
         case .image:
             if isRAW { return 0.20...0.50 }
@@ -95,6 +99,7 @@ struct LibraryAssetSnapshot: Equatable, Sendable {
     let isCinematic: Bool
     let isHighFrameRate: Bool
     let isTimelapse: Bool
+    let isInICloud: Bool
 
     init(
         mediaType: EncodingProfile.MediaType,
@@ -107,7 +112,8 @@ struct LibraryAssetSnapshot: Equatable, Sendable {
         isLivePhoto: Bool = false,
         isCinematic: Bool = false,
         isHighFrameRate: Bool = false,
-        isTimelapse: Bool = false
+        isTimelapse: Bool = false,
+        isInICloud: Bool = false
     ) {
         self.mediaType = mediaType
         self.fileSize = fileSize
@@ -120,5 +126,6 @@ struct LibraryAssetSnapshot: Equatable, Sendable {
         self.isCinematic = isCinematic
         self.isHighFrameRate = isHighFrameRate
         self.isTimelapse = isTimelapse
+        self.isInICloud = isInICloud
     }
 }

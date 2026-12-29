@@ -34,19 +34,23 @@ struct LibraryCandidateRow: View {
         .accessibilityLabel(accessibilityText)
     }
 
+    private var size: String {
+        (candidate.isInICloud ? "~" : "")
+            + ByteCountFormatter.string(fromByteCount: candidate.fileSize, countStyle: .file)
+    }
+
     private var detailText: String {
-        let size = ByteCountFormatter.string(fromByteCount: candidate.fileSize, countStyle: .file)
         var parts = [size, "\(candidate.pixelWidth)×\(candidate.pixelHeight)"]
         if let duration = candidate.duration, duration > 0 {
             parts.append(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))
         }
+        if candidate.isInICloud { parts.append("iCloud") }
         return parts.joined(separator: " · ")
     }
 
     private var accessibilityText: String {
         let name = candidate.displayName ?? candidate.mediaType.displayName
-        let size = ByteCountFormatter.string(fromByteCount: candidate.fileSize, countStyle: .file)
         let selection = isSelected ? String(localized: "selected") : String(localized: "not selected")
-        return "\(name), \(size), \(selection)"
+        return "\(name), \(size)\(candidate.isInICloud ? ", iCloud" : ""), \(selection)"
     }
 }

@@ -347,3 +347,8 @@
 "Scan Now" = "Şimdi Tara";
 "Scan Again" = "Yeniden Tara";
 "Live Photos are saved as still photos. Their originals are never deleted." = "Canlı Fotoğraflar sabit fotoğraf olarak kaydedilir. Orijinalleri asla silinmez.";
+"Not enough free space. Free up about %@ and try again." = "Yeterli boş alan yok. Yaklaşık %@ yer açıp yeniden deneyin.";
+"Save All…" = "Tümünü Kaydet…";
+"iCloud items" = "iCloud öğeleri";
+"iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept." = "iCloud öğeleri önce indirilir ve boyutları tahminidir. HDR videolar SDR olur, bu yüzden orijinalleri saklanır.";
+"Downloading from iCloud…" = "iCloud’dan indiriliyor…";

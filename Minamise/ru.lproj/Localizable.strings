@@ -347,3 +347,8 @@
 "Scan Now" = "Сканировать сейчас";
 "Scan Again" = "Сканировать снова";
 "Live Photos are saved as still photos. Their originals are never deleted." = "Live Photos сохраняются как обычные фото. Их оригиналы никогда не удаляются.";
+"Not enough free space. Free up about %@ and try again." = "Недостаточно свободного места. Освободите около %@ и повторите попытку.";
+"Save All…" = "Сохранить все…";
+"iCloud items" = "Объекты iCloud";
+"iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept." = "Объекты iCloud сначала загружаются, их размеры приблизительны. HDR-видео становятся SDR, поэтому оригиналы сохраняются.";
+"Downloading from iCloud…" = "Загрузка из iCloud…";

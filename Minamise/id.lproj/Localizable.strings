@@ -347,3 +347,8 @@
 "Scan Now" = "Pindai Sekarang";
 "Scan Again" = "Pindai Lagi";
 "Live Photos are saved as still photos. Their originals are never deleted." = "Live Photo disimpan sebagai foto diam. File aslinya tidak pernah dihapus.";
+"Not enough free space. Free up about %@ and try again." = "Ruang kosong tidak cukup. Kosongkan sekitar %@ lalu coba lagi.";
+"Save All…" = "Simpan Semua…";
+"iCloud items" = "Item iCloud";
+"iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept." = "Item iCloud diunduh dahulu dan ukurannya berupa perkiraan. Video HDR menjadi SDR, jadi aslinya tetap disimpan.";
+"Downloading from iCloud…" = "Mengunduh dari iCloud…";

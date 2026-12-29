@@ -65,6 +65,9 @@ targets:
         NSPhotoLibraryUsageDescription: Minamise scans your Photos library on-device to find large videos and photos you can minamise. Nothing is uploaded.
         # Standard HTTPS / OS crypto only — FFmpeg build has openssl disabled.
         ITSAppUsesNonExemptEncryption: false
+        # Long encodes continue in the background on iOS 26+ (EncodeLifecycle).
+        BGTaskSchedulerPermittedIdentifiers:
+          - "$(PRODUCT_BUNDLE_IDENTIFIER).encode.*"
         CFBundleURLTypes:
           - CFBundleURLName: com.adamnewbold.minamise
             CFBundleURLSchemes:

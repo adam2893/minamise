@@ -4,6 +4,7 @@ import SwiftUI
 import UIKit
 import PhotosUI
 import Photos
+import CoreLocation
 @preconcurrency import AVFoundation
 
 /// View-model for single-file and batch minamise / strip-metadata jobs.
@@ -21,7 +22,10 @@ final class MinamiseViewModel {
     var qualityFraction: Double = 0.5
     var stripMetadata: Bool = false
     var progress: EncodingProgress = .idle {
-        didSet { refreshETA() }
+        didSet {
+            refreshETA()
+            reportBackgroundProgress()
+        }
     }
     var isEncoding = false
     /// Seconds left for the running encode; nil until ~5% progress.
@@ -194,6 +198,7 @@ final class MinamiseViewModel {
     private let encodeLifecycle = EncodeLifecycle()
     /// Replaceable so tests don't need Photos access.
     @ObservationIgnored var photosSaver: (URL) async -> String? = MinamiseViewModel.addToPhotos
+    @ObservationIgnored var availableBytes: () -> Int64? = MediaImporter.availableBytes
     var durationSeconds: Double?
     var sourcePixelSize: CGSize?
     var sourceFrameRate: Double?
@@ -478,6 +483,7 @@ final class MinamiseViewModel {
 
     func removeJob(id: UUID) {
         guard !isEncoding else { return }
+        jobs.filter { $0.id == id }.forEach { MediaImporter.discardStagedInput($0.sourceURL) }
         jobs.removeAll { $0.id == id }
         syncDerivedFromJobs()
         recalculateEstimate()
@@ -486,6 +492,7 @@ final class MinamiseViewModel {
 
     func clearJobs() {
         guard !isEncoding else { return }
+        jobs.forEach { MediaImporter.discardStagedInput($0.sourceURL) }
         replaceJobs(with: [])
     }
 
@@ -648,14 +655,15 @@ final class MinamiseViewModel {
     // MARK: - Estimate
 
     func recalculateEstimate() {
-        guard let bytes = sourceBytes, bytes > 0 else {
-            sizeEstimate = nil
-            return
-        }
-        sizeEstimate = MediaImporter.estimateSize(
+        sizeEstimate = estimate(for: selectedProfile)
+    }
+
+    private func estimate(for profile: EncodingProfile) -> MediaImporter.SizeEstimate? {
+        guard let bytes = sourceBytes, bytes > 0 else { return nil }
+        return MediaImporter.estimateSize(
             currentBytes: bytes,
             currentURL: sourceURL,
-            profile: selectedProfile,
+            profile: profile,
             // These come from the first file and can't describe a whole batch.
             durationSeconds: isBatch ? nil : durationSeconds,
             sourcePixelSize: isBatch ? nil : sourcePixelSize,
@@ -663,10 +671,21 @@ final class MinamiseViewModel {
         )
     }
 
+    /// Expected size of everything the next run writes.
+    private var neededBytes: Int64 {
+        let profiles = multiOutputKinds.isEmpty ? [selectedProfile] : multiOutputKinds.map(profile(for:))
+        return profiles.reduce(0) { $0 + (estimate(for: $1)?.estimatedBytes ?? sourceBytes ?? 0) }
+    }
+
     // MARK: - Encoding (single + batch)
 
     func startEncoding() {
         guard canStart else { return }
+        if let message = MediaImporter.spaceError(needed: neededBytes, available: availableBytes()) {
+            errorMessage = message
+            Haptics.error()
+            return
+        }
         resultReset()
         isEncoding = true
         Haptics.start()
@@ -702,15 +721,29 @@ final class MinamiseViewModel {
         }
     }
 
+    private func beginLifecycle() {
+        encodeLifecycle.begin(isLong: detectedMediaType == .video) { [weak self] in
+            self?.cancelEncoding()
+        }
+    }
+
+    private func reportBackgroundProgress() {
+        guard isEncoding, progress.phase == .running else { return }
+        // Each extra output restarts `progress` at zero.
+        let outputs = Double(max(1, multiOutputKinds.count))
+        let done = multiOutputKinds.isEmpty ? 0 : Double(batchCompletedCount + batchFailedCount)
+        encodeLifecycle.update((done + progress.fraction) / outputs)
+    }
+
     private func runBatch() async {
         encodeStartedAt = .now
-        encodeLifecycle.begin()
+        beginLifecycle()
         batchCompletedCount = 0
         batchFailedCount = 0
         defer {
             isEncoding = false
             activeEngine = nil
-            encodeLifecycle.end()
+            encodeLifecycle.end(success: !Task.isCancelled)
             encodeTask = nil
         }
 
@@ -759,13 +792,8 @@ final class MinamiseViewModel {
             )
         }
 
-        // Photos batch: already saved per item. Files batch: results stay in Documents.
-        if !saveDestination.prefersPhotos(sourceIsPhotos: sourceType == .photos) {
-            // Point exporter at first success for convenience.
-            if let first = jobs.first(where: { $0.status == .succeeded })?.resultURL {
-                pendingExportURL = first
-            }
-        }
+        // Photos batch: already saved per item. Files batch: results stay in Documents
+        // and the results list offers Save All.
     }
 
     /// Strip-only images use a container we can actually write. RAW/TIFF/GIF
@@ -926,6 +954,8 @@ final class MinamiseViewModel {
                 if let message = await photosSaver(finalURL) {
                     jobs[index].errorMessage = message
                     errorMessage = message
+                } else {
+                    discardResult(finalURL)
                 }
             }
         }
@@ -957,13 +987,13 @@ final class MinamiseViewModel {
     /// Run one source through multiple output formats sequentially.
     private func runMultiOutput() async {
         encodeStartedAt = .now
-        encodeLifecycle.begin()
+        beginLifecycle()
         batchCompletedCount = 0
         batchFailedCount = 0
         defer {
             isEncoding = false
             activeEngine = nil
-            encodeLifecycle.end()
+            encodeLifecycle.end(success: !Task.isCancelled)
             encodeTask = nil
         }
         guard let source = jobs.first?.sourceURL else { return }
@@ -1087,10 +1117,16 @@ final class MinamiseViewModel {
             }
             savedToPhotos = true
             progress = .succeeded(message: String(localized: "Saved to Photos ✓"))
-            try? FileManager.default.removeItem(at: url)
-            for i in jobs.indices where jobs[i].resultURL == url {
-                jobs[i].resultURL = nil
-            }
+            discardResult(url)
+        }
+    }
+
+    /// Photos holds its own copy, so ours only takes up space.
+    private func discardResult(_ url: URL) {
+        try? FileManager.default.removeItem(at: url)
+        SpotlightIndexer.remove(identifier: url.lastPathComponent)
+        for i in jobs.indices where jobs[i].resultURL == url {
+            jobs[i].resultURL = nil
         }
     }
 
@@ -1111,15 +1147,47 @@ final class MinamiseViewModel {
         }
 
         let isVideo = ["mp4", "mov", "m4v"].contains(tempURL.pathExtension.lowercased())
+        // Photos reads these from images itself, but not from every MP4.
+        let captured = isVideo ? await captureInfo(of: tempURL) : (date: nil, location: nil)
         do {
             try await PHPhotoLibrary.shared().performChanges {
-                PHAssetCreationRequest.forAsset()
-                    .addResource(with: isVideo ? .video : .photo, fileURL: tempURL, options: nil)
+                let request = PHAssetCreationRequest.forAsset()
+                request.addResource(with: isVideo ? .video : .photo, fileURL: tempURL, options: nil)
+                if let date = captured.date { request.creationDate = date }
+                if let location = captured.location { request.location = location }
             }
             return nil
         } catch {
             return String(localized: "Couldn't save to Photos") + ": \(error.localizedDescription)"
         }
+    }
+
+    /// When and where a video was filmed, if the file still says so.
+    static func captureInfo(of url: URL) async -> (date: Date?, location: CLLocation?) {
+        guard let items = try? await AVURLAsset(url: url).load(.metadata) else { return (nil, nil) }
+        var date: Date?
+        var location: CLLocation?
+        for item in items {
+            switch item.identifier {
+            case .isoUserDataDate, .quickTimeMetadataCreationDate, .quickTimeUserDataCreationDate:
+                date = try? await item.load(.dateValue)
+            case .identifier3GPUserDataLocation, .quickTimeMetadataLocationISO6709, .quickTimeUserDataLocationISO6709,
+                 AVMetadataIdentifier("uiso/loci"):
+                location = (try? await item.load(.stringValue)).flatMap(coordinate(iso6709:))
+            default:
+                break
+            }
+        }
+        return (date, location)
+    }
+
+    /// Reads "+13.7563+100.5018/" (ISO 6709 decimal degrees); altitude is ignored.
+    static func coordinate(iso6709 text: String) -> CLLocation? {
+        guard let match = text.firstMatch(of: /^([+-]\d{1,2}(?:\.\d+)?)([+-]\d{1,3}(?:\.\d+)?)/),
+              let latitude = Double(match.1), let longitude = Double(match.2),
+              CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
+        else { return nil }
+        return CLLocation(latitude: latitude, longitude: longitude)
     }
 
 #if DEBUG

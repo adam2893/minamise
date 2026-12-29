@@ -158,7 +158,36 @@ enum MediaImporter {
         }
     }
 
+    // MARK: - Free space
+
+    /// Bytes iOS can make available for something the user asked for.
+    static func availableBytes() -> Int64? {
+        try? URL.documentsDirectory
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage
+    }
+
+    /// Nil when `needed` fits with room to spare. Unknown free space counts as enough.
+    static func spaceError(needed: Int64, available: Int64?) -> String? {
+        let reserve: Int64 = 100_000_000
+        guard let available, available < needed + reserve else { return nil }
+        let missing = ByteCountFormatter.string(
+            fromByteCount: max(1_000_000, needed + reserve - available),
+            countStyle: .file
+        )
+        return String(localized: "Not enough free space. Free up about \(missing) and try again.")
+    }
+
     // MARK: - Cleanup
+
+    /// Deletes the app's own copy of an imported file, never anything else.
+    static func discardStagedInput(_ url: URL) {
+        let name = url.lastPathComponent
+        guard url.deletingLastPathComponent().standardizedFileURL == URL.documentsDirectory.standardizedFileURL,
+              name.hasPrefix("input-") || name.hasPrefix("photos-")
+        else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
 
     /// Remove old staged input files and output files from Documents.
     /// Called on app launch to prevent the sandbox from growing unbounded.

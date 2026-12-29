@@ -88,20 +88,24 @@ The quality and size of the exact AV1 settings were not measured. On one 3-secon
 - **Share extension:** share a file into the app while idle and again during an encode.
 - **Background encoding and tip purchases:** not run. Of the UI tests, only `LibraryCleanerUITests` was run; it passed.
 
-## Known problems left alone
+## Added after the bug-fix pass (29 Dec 2026)
 
-These were found in the review but are not fixed.
+- **Free space:** an encode is refused, with the amount to free up, when the expected output does not fit. Library Cleaner checks each item.
+- **MP4 date and place:** saving a video to Photos now sets its date and location from the file.
+- **Albums:** Library Cleaner adds the new item to the original's albums. Shared albums are skipped, because adding there would publish the copy to other people.
+- **Save All:** a batch of files can be shared or saved together. The save dialog no longer opens for the first file only.
+- **iCloud items:** Scan Settings has an "iCloud items" switch, off by default. Sizes of iCloud-only items are estimates. HDR videos from iCloud keep their originals.
+- **Background encoding:** on iOS 26 and later, video encodes use `BGContinuedProcessingTask` (`EncodeLifecycle.swift`). It is only compiled with the iOS 26 SDK or newer.
+- **Share extension:** now also in German, Italian, Russian and Turkish.
+- **Storage:** copies that reached Photos, and imported copies of cleared items, are deleted at once. Unsaved results still stay for 7 days.
+
+Not tested on a real device: background encoding, iCloud downloads, and deleting originals.
+
+## Known problems left alone
 
 **Affects users**
 
-- There is no free-space check before an encode.
-- MP4 output drops camera details even when "Strip Metadata" is off.
-- Library Cleaner does not add the new item to the original's albums.
-- Batch copies stay in Documents for up to 7 days.
-- The share extension has no German, Italian, Turkish or Russian text.
-- File batches have no "Save all" action.
-- Library Cleaner has no setting to skip or allow iCloud downloads.
-- Long encodes do not use `BGContinuedProcessingTask` (iOS 26).
+- Apple's MP4 writer cannot store the camera make and model. Date and location are kept.
 
 **Code upkeep**
 

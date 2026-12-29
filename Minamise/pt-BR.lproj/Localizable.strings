@@ -347,3 +347,8 @@
 "Scan Now" = "Escanear Agora";
 "Scan Again" = "Escanear de Novo";
 "Live Photos are saved as still photos. Their originals are never deleted." = "As Live Photos são salvas como fotos estáticas. Os originais nunca são apagados.";
+"Not enough free space. Free up about %@ and try again." = "Espaço livre insuficiente. Libere cerca de %@ e tente novamente.";
+"Save All…" = "Salvar tudo…";
+"iCloud items" = "Itens do iCloud";
+"iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept." = "Os itens do iCloud são baixados primeiro e seus tamanhos são estimados. Vídeos HDR viram SDR, então os originais são mantidos.";
+"Downloading from iCloud…" = "Baixando do iCloud…";

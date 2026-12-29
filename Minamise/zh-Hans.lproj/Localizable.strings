@@ -347,3 +347,8 @@
 "Scan Now" = "立即扫描";
 "Scan Again" = "重新扫描";
 "Live Photos are saved as still photos. Their originals are never deleted." = "实况照片会存储为静态照片，其原件绝不会被删除。";
+"Not enough free space. Free up about %@ and try again." = "可用空间不足。请腾出约 %@ 后重试。";
+"Save All…" = "全部保存…";
+"iCloud items" = "iCloud 项目";
+"iCloud items are downloaded first, and their sizes are estimates. HDR videos become SDR, so their originals are kept." = "iCloud 项目会先下载，其大小为估算值。HDR 视频会变为 SDR，因此会保留原件。";
+"Downloading from iCloud…" = "正在从 iCloud 下载…";
