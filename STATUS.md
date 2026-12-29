@@ -38,7 +38,7 @@
 | **1.21.0** | **Not uploaded** — Russian localization; **blocked by GitHub Actions billing** |
 | Local marketing version in `project.yml` | `1.21.0` |
 | Unit tests | **129** passing (`MinamiseTests`) |
-| CI TestFlight | GitHub Actions `testflight.yml` (Xcode 26 / iOS 26 SDK) |
+| CI TestFlight | GitHub Actions `testflight.yml` (Xcode 27.2 / iOS 27 SDK) |
 | CI unit tests | GitHub Actions `ci.yml` on push/PR (latest stable Xcode) |
 | Local Mac upload | **Blocked** — Xcode 16.4 / iOS 18.5 SDK rejected by ASC |
 

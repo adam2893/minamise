@@ -30,7 +30,7 @@ Full detail: **[STATUS.md](STATUS.md)** · Engineering: **[PROGRESS.md](PROGRESS
 - **FFmpegEngine** — AV1, audio (vendored FFmpegKit)  
 - **ImageIO** — JPEG / PNG / HEIC / RAW  
 - Share extension + App Group  
-- fastlane + GitHub Actions (Xcode 26) → TestFlight  
+- fastlane + GitHub Actions (Xcode 27.2) → TestFlight  
 - Unit tests on push/PR via `.github/workflows/ci.yml`  
 
 ---
