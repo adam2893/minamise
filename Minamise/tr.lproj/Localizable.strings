@@ -1,7 +1,7 @@
 "1080p H.264 — optimal for Instagram posts." = "1080p H.264 — Instagram gönderileri için ideal.";
 "480p H.264 — fits most email attachment limits." = "480p H.264 — çoğu e-posta ek sınırına sığar.";
 "720p H.264 — small enough to send quickly." = "720p H.264 — hızlıca göndermek için yeterince küçük.";
-"720p H.264 — stays under Discord's 25 MB limit." = "720p H.264 — Discord'un 25 MB sınırının altında kalır.";
+"720p H.264 — stays under Discord's 20 MB limit." = "720p H.264 — Discord'un 20 MB sınırının altında kalır.";
 "720p H.264 with faststart — ready to embed." = "faststart ile 720p H.264 — yerleştirmeye hazır.";
 "About" = "Hakkında";
 "About Minamise" = "Minamise Hakkında";
@@ -279,7 +279,7 @@
 "Originals will be deleted" = "Orijinaller silinecek";
 "Delete originals after saving?" = "Kaydettikten sonra orijinaller silinsin mi?";
 "Save and Delete Originals" = "Kaydet ve Orijinalleri Sil";
-"New files are saved to Photos first. The originals cannot be recovered." = "Yeni dosyalar önce Fotoğraflar'a kaydedilir. Orijinaller geri getirilemez.";
+"New files are saved to Photos first. Originals then move to Recently Deleted." = "Yeni dosyalar önce Fotoğraflar'a kaydedilir. Ardından orijinaller Son Silinenler'e taşınır.";
 "Results" = "Sonuçlar";
 "%lld saved · %lld failed" = "%lld kaydedildi · %lld başarısız";
 "Media" = "Medya";
@@ -299,7 +299,7 @@
 "Newest first" = "Önce en yeni";
 "After Saving" = "Kaydettikten Sonra";
 "Delete originals after saving" = "Kaydettikten sonra orijinalleri sil";
-"New files are saved to Photos first. Deleted originals cannot be recovered." = "Yeni dosyalar önce Fotoğraflar'a kaydedilir. Silinen orijinaller geri getirilemez.";
+"The result saved too little space, so the original was kept." = "Sonuç çok az yer kazandırdı, bu yüzden orijinal korundu.";
 "selected" = "seçildi";
 "not selected" = "seçilmedi";
 "Photos access is required to scan your library." = "Kitaplığını taramak için Fotoğraflar erişimi gerekli.";
@@ -346,3 +346,4 @@
 "Drag to compare" = "Karşılaştırmak için sürükle";
 "Scan Now" = "Şimdi Tara";
 "Scan Again" = "Yeniden Tara";
+"Live Photos are saved as still photos. Their originals are never deleted." = "Canlı Fotoğraflar sabit fotoğraf olarak kaydedilir. Orijinalleri asla silinmez.";

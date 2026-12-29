@@ -19,7 +19,6 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
     private struct IOState {
         var isCancelled = false
         var activeReader: AVAssetReader?
-        var activeWriter: AVAssetWriter?
     }
     private let state = OSAllocatedUnfairLock(initialState: IOState())
 
@@ -36,16 +35,15 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
     }
 
     func cancel() {
-        let (reader, writer) = state.withLock { s -> (AVAssetReader?, AVAssetWriter?) in
+        let reader = state.withLock { s -> AVAssetReader? in
             s.isCancelled = true
-            return (s.activeReader, s.activeWriter)
+            return s.activeReader
         }
 
-        // Stop pumps promptly. cancelWriting is safe if already finished.
+        // Only stop reading here. Cancelling the writer now would stop AVFoundation
+        // calling the pumps, so the stream would never finish; the completion step
+        // cancels the writer once both pumps have ended.
         reader?.cancelReading()
-        if let writer, writer.status == .writing {
-            writer.cancelWriting()
-        }
     }
 
     func encode(
@@ -58,7 +56,6 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         state.withLock { s in
             s.isCancelled = false
             s.activeReader = nil
-            s.activeWriter = nil
         }
 
         return AsyncStream<EncodingProgress>(bufferingPolicy: .unbounded) { [weak self] continuation in
@@ -142,10 +139,14 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         let naturalSize: CGSize
         let nominalFrameRate: Float
         let transform: CGAffineTransform
+        let sourceBitrate: Float
+        let isHDR: Bool
         do {
             naturalSize = try await videoTrack.load(.naturalSize)
             nominalFrameRate = try await videoTrack.load(.nominalFrameRate)
             transform = try await videoTrack.load(.preferredTransform)
+            sourceBitrate = try await videoTrack.load(.estimatedDataRate)
+            isHDR = HDRDetector.kind(for: try await videoTrack.load(.formatDescriptions)) != nil
         } catch {
             finish(continuation, EncodingProgress.failed(String(localized: "can't read video properties")))
             return
@@ -156,25 +157,16 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         //   • Writer input transform = preferredTransform (display rotation)
         // Do NOT also bake the transform into width/height — that double-applies.
         // H.264/HEVC require even dimensions.
-        // Apply maxResolution downscale if set (longest side).
-        var outputWidth = max(2, Int(naturalSize.width.rounded()) & ~1)
-        var outputHeight = max(2, Int(naturalSize.height.rounded()) & ~1)
-        if profile.maxResolution > 0 {
-            let longest = max(outputWidth, outputHeight)
-            if longest > profile.maxResolution {
-                let scale = Double(profile.maxResolution) / Double(longest)
-                outputWidth = max(2, Int(Double(outputWidth) * scale) & ~1)
-                outputHeight = max(2, Int(Double(outputHeight) * scale) & ~1)
-            }
-        }
-        let width = outputWidth
-        let height = outputHeight
+        let (width, height) = Self.outputSize(for: naturalSize, maxResolution: profile.maxResolution)
 
         // --- Video reader output ---
         let videoReaderOutput = AVAssetReaderTrackOutput(
             track: videoTrack,
             outputSettings: [
-                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                // HDR stays 10-bit until the writer converts it to SDR.
+                kCVPixelBufferPixelFormatTypeKey as String: isHDR
+                    ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+                    : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
             ]
         )
         videoReaderOutput.alwaysCopiesSampleData = false
@@ -197,11 +189,10 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         var audioChannels: Int = 2
 
         if let audioTrack = audioTracks.first {
-            // Prefer the source stream's sample rate / channel count for AAC.
             if let formatDescriptions = try? await audioTrack.load(.formatDescriptions),
                let formatDescription = formatDescriptions.first,
                let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(formatDescription)?.pointee {
-                if asbd.mSampleRate > 0 { audioSampleRate = asbd.mSampleRate }
+                audioSampleRate = Self.aacSampleRate(for: asbd.mSampleRate)
                 if asbd.mChannelsPerFrame > 0 {
                     // AAC encoder is happiest with mono or stereo.
                     audioChannels = min(2, max(1, Int(asbd.mChannelsPerFrame)))
@@ -212,6 +203,8 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
             // (nil outputSettings would pass compressed packets, which AAC settings reject.)
             let pcmSettings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatLinearPCM,
+                AVSampleRateKey: audioSampleRate,
+                AVNumberOfChannelsKey: audioChannels,
                 AVLinearPCMIsFloatKey: false,
                 AVLinearPCMIsBigEndianKey: false,
                 AVLinearPCMBitDepthKey: 16,
@@ -229,10 +222,13 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         // Remove any leftover partial file at the destination.
         try? FileManager.default.removeItem(at: destination)
 
-        guard let writer = try? AVAssetWriter(outputURL: destination, fileType: .mp4) else {
+        let fileType: AVFileType = destination.pathExtension.lowercased() == "mov" ? .mov : .mp4
+        guard let writer = try? AVAssetWriter(outputURL: destination, fileType: fileType) else {
             finish(continuation, EncodingProgress.failed(String(localized: "can't create output file")))
             return
         }
+
+        writer.shouldOptimizeForNetworkUse = true
 
         // AVAssetWriter does not auto-copy source metadata — set it explicitly.
         if profile.stripMetadata {
@@ -248,19 +244,15 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         }
 
         // --- Video writer input ---
-        // VideoToolbox uses bitrate, not CRF. Map CRF 0-51 to bitrate.
-        // If targetFileSizeBytes is set, compute bitrate from target/duration instead.
-        let bitrate: Int
-        if profile.targetFileSizeBytes > 0, totalSeconds > 0 {
-            // Target bitrate = (targetBytes * 8) / duration, minus 10% for container overhead.
-            let targetBits = Double(profile.targetFileSizeBytes) * 8.0 * 0.9
-            bitrate = max(100_000, Int(targetBits / totalSeconds))
-        } else if let crf = profile.qualityCRF {
-            let ratio = 1.0 - (Double(min(max(crf, 0), 51)) / 51.0)
-            bitrate = 500_000 + Int(ratio * 11_500_000)  // 500kbps .. 12Mbps
-        } else {
-            bitrate = 3_000_000  // 3 Mbps default
-        }
+        let audioBitrate = audioChannels == 1 ? 64_000 : 128_000
+        let bitrate = Self.videoBitrate(
+            for: profile,
+            sourceSize: naturalSize,
+            frameRate: Double(nominalFrameRate),
+            sourceBitrate: Double(sourceBitrate),
+            sourceDuration: totalSeconds.isFinite ? totalSeconds : nil,
+            audioBitrate: audioReaderOutput == nil ? 0 : audioBitrate
+        )
 
         let frameRate = max(1, Int(nominalFrameRate.rounded()))
         let videoCompressionProps: [String: Any] = [
@@ -269,12 +261,20 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
             AVVideoMaxKeyFrameIntervalKey: frameRate * 2,
         ]
 
-        let videoSettings: [String: Any] = [
+        var videoSettings: [String: Any] = [
             AVVideoCodecKey: codec,
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
             AVVideoCompressionPropertiesKey: videoCompressionProps,
         ]
+        if isHDR {
+            // Makes the writer tone-map; otherwise 8-bit output keeps an HDR tag.
+            videoSettings[AVVideoColorPropertiesKey] = [
+                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+            ]
+        }
 
         let videoWriterInput = AVAssetWriterInput(
             mediaType: .video,
@@ -297,7 +297,7 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
                 AVSampleRateKey: audioSampleRate,
                 AVNumberOfChannelsKey: audioChannels,
-                AVEncoderBitRateKey: 128_000,
+                AVEncoderBitRateKey: audioBitrate,
             ]
             let awi = AVAssetWriterInput(
                 mediaType: .audio,
@@ -313,10 +313,9 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
             }
         }
 
-        // Publish reader/writer so cancel() can stop them.
+        // Publish the reader so cancel() can stop it.
         let alreadyCancelled = state.withLock { s -> Bool in
             s.activeReader = reader
-            s.activeWriter = writer
             return s.isCancelled
         }
 
@@ -334,7 +333,9 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         guard reader.startReading() else {
             let err = reader.error?.localizedDescription ?? "unknown error"
             writer.cancelWriting()
-            finish(continuation, EncodingProgress.failed(String(localized: "can't start reading") + " — \(err)"))
+            finish(continuation, cancelled
+                ? EncodingProgress.cancelled()
+                : EncodingProgress.failed(String(localized: "can't start reading") + " — \(err)"))
             return
         }
         // Samples keep their source timestamps, so the session must start at the
@@ -450,6 +451,21 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
                 return
             }
 
+            // A failed read also ends the pumps early. Finishing the writer would
+            // turn that into a playable but truncated "success".
+            if reader.status == .failed {
+                let err = reader.error?.localizedDescription ?? "unknown error"
+                writer.cancelWriting()
+                try? FileManager.default.removeItem(at: destination)
+                Diagnostics.error(
+                    "Hardware encode read failed",
+                    category: .hardware,
+                    metadata: ["detail": err]
+                )
+                self.finish(continuation, EncodingProgress.failed(err))
+                return
+            }
+
             writer.finishWriting {
                 self.clearActiveIO()
 
@@ -487,8 +503,54 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
     private func clearActiveIO() {
         state.withLock { s in
             s.activeReader = nil
-            s.activeWriter = nil
         }
+    }
+
+    /// Even output dimensions, capped on the shorter side ("720p" = 1280×720).
+    static func outputSize(for source: CGSize, maxResolution: Int) -> (width: Int, height: Int) {
+        let shortest = Double(min(source.width, source.height))
+        let cap = Double(maxResolution)
+        let scale = cap > 0 && shortest > cap ? cap / shortest : 1
+        func even(_ side: CGFloat) -> Int { max(2, Int((Double(side) * scale).rounded()) & ~1) }
+        return (even(source.width), even(source.height))
+    }
+
+    /// VideoToolbox takes a bitrate, not a CRF. Quality maps to 0.5–12 Mbps at
+    /// 1080p30, scales with frame size and rate, and never exceeds what the source
+    /// spends, so a re-encode can't grow the file. A target size replaces quality.
+    static func videoBitrate(
+        for profile: EncodingProfile,
+        sourceSize: CGSize,
+        frameRate: Double,
+        sourceBitrate: Double,
+        sourceDuration: Double?,
+        audioBitrate: Int
+    ) -> Int {
+        let output = outputSize(for: sourceSize, maxResolution: profile.maxResolution)
+        let outputPixels = Double(output.width * output.height)
+        let sourcePixels = max(1, Double(sourceSize.width * sourceSize.height))
+        // Bitrate needs grow slower than pixel count.
+        let ceiling = sourceBitrate > 0
+            ? sourceBitrate * pow(min(1, outputPixels / sourcePixels), 0.75)
+            : .infinity
+
+        if profile.targetFileSizeBytes > 0,
+           let duration = profile.encodedDuration(of: sourceDuration) {
+            // Keep 10% back for container overhead and rate-control overshoot.
+            let total = Double(profile.targetFileSizeBytes) * 8 * 0.9 / duration
+            return max(100_000, Int(min(total - Double(audioBitrate), ceiling)))
+        }
+
+        let quality = 1 - Double(min(max(profile.qualityCRF ?? 26, 0), 51)) / 51
+        let scale = pow(outputPixels * max(1, frameRate) / (1920 * 1080 * 30), 0.75)
+        let wanted = (500_000 + quality * 11_500_000) * scale
+        return max(100_000, Int(min(wanted, ceiling * (0.4 + 0.6 * quality))))
+    }
+
+    /// AAC raises an exception above 48 kHz and rejects our bitrates at telephone
+    /// rates, so resample to a rate it always accepts.
+    static func aacSampleRate(for sourceRate: Double) -> Double {
+        sourceRate >= 48_000 ? 48_000 : 44_100
     }
 
     private func finish(

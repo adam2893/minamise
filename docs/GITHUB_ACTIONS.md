@@ -1,5 +1,8 @@
 # GitHub Actions → TestFlight (no Xcode 26 on your Mac)
 
+**Status:** Workflow healthy — used for 1.0.x TestFlight uploads (e.g. 1.0.2 build 12).  
+**Project status:** [STATUS.md](../STATUS.md)
+
 Your Mac stays on an older OS/Xcode. A **cloud Mac** builds with a new enough Xcode and uploads to TestFlight.
 
 ## 1. Put the project on GitHub

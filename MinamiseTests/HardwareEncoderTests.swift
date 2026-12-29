@@ -29,6 +29,29 @@ final class HardwareEncoderTests: XCTestCase {
         XCTAssertEqual(CMTimeGetSeconds(duration), 1.0, accuracy: 0.2)
     }
 
+    func testCameraDetailsSurviveWhenNotStripped() async throws {
+        let make = AVMutableMetadataItem()
+        make.identifier = .quickTimeMetadataMake
+        make.value = "TestCamera" as NSString
+        make.dataType = kCMMetadataBaseDataType_UTF8 as String
+        let source = try makeVideo(seconds: 1, metadata: [make])
+        defer { try? FileManager.default.removeItem(at: source) }
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hw-meta-\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: output) }
+
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        profile.stripMetadata = false
+        let events = await run(HardwareEncoder(codec: .hevc), source: source, destination: output, profile: profile)
+        XCTAssertEqual(events.last?.phase, .succeeded, events.last?.message ?? "no terminal event")
+
+        var values: [String] = []
+        for item in try await AVURLAsset(url: output).load(.metadata) {
+            if let value = try await item.load(.stringValue) { values.append(value) }
+        }
+        XCTAssertTrue(values.contains("TestCamera"), "\(values)")
+    }
+
     func testDownscaledEncodeSucceeds() async throws {
         let source = try makeVideo(seconds: 1)
         defer { try? FileManager.default.removeItem(at: source) }
@@ -52,7 +75,112 @@ final class HardwareEncoderTests: XCTestCase {
         let track = try await asset.loadTracks(withMediaType: .video).first
         let size = try await track?.load(.naturalSize)
         XCTAssertNotNil(size)
-        XCTAssertLessThanOrEqual(max(size!.width, size!.height), 161)
+        XCTAssertEqual(min(size!.width, size!.height), 160)
+    }
+
+    func testTruncatedSourceFailsInsteadOfSavingPartialVideo() async throws {
+        let source = try makeVideo(seconds: 4)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let data = try Data(contentsOf: source)
+        try data.prefix(data.count / 2).write(to: source)
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hw-trunc-\(UUID().uuidString).mp4")
+
+        let events = await run(
+            HardwareEncoder(codec: .h264),
+            source: source,
+            destination: output,
+            profile: EncodingProfile.preset(for: .maxCompatibility)
+        )
+        XCTAssertEqual(events.last?.phase, .failed)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+    }
+
+    func testCancelEndsTheStream() async throws {
+        let source = try makeVideo(seconds: 10)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hw-cancel-\(UUID().uuidString).mp4")
+        let encoder = HardwareEncoder(codec: .h264)
+        let ended = expectation(description: "stream ended")
+
+        let task = Task { () -> EncodingPhase? in
+            var last: EncodingPhase?
+            for await event in encoder.encode(
+                source: source,
+                destination: output,
+                profile: EncodingProfile.preset(for: .maxCompatibility)
+            ) {
+                last = event.phase
+                if event.fraction >= 0.1 { encoder.cancel() }
+            }
+            ended.fulfill()
+            return last
+        }
+        await fulfillment(of: [ended], timeout: 10)
+        task.cancel()
+        let phase = await task.value
+        XCTAssertEqual(phase, .cancelled)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+    }
+
+    // MARK: - Encoder settings
+
+    private func bitrate(
+        _ profile: EncodingProfile,
+        source: Double,
+        size: CGSize = CGSize(width: 1920, height: 1080)
+    ) -> Int {
+        HardwareEncoder.videoBitrate(
+            for: profile,
+            sourceSize: size,
+            frameRate: 30,
+            sourceBitrate: source,
+            sourceDuration: 20,
+            audioBitrate: 128_000
+        )
+    }
+
+    func testBitrateNeverExceedsSource() {
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        for crf in [0, 26, 51] {
+            profile.qualityCRF = crf
+            XCTAssertLessThanOrEqual(bitrate(profile, source: 900_000), 900_000)
+        }
+        profile.targetFileSizeBytes = 20_000_000
+        XCTAssertLessThanOrEqual(bitrate(profile, source: 900_000), 900_000)
+    }
+
+    func testBitrateScalesWithResolution() {
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        profile.qualityCRF = 26
+        let hd = bitrate(profile, source: 0)
+        let uhd = bitrate(profile, source: 0, size: CGSize(width: 3840, height: 2160))
+        XCTAssertGreaterThan(uhd, hd * 2)
+    }
+
+    func testTargetSizeUsesTrimWindowAndLeavesRoomForAudio() {
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        profile.targetFileSizeBytes = 2_000_000
+        profile.trimStart = 5
+        profile.trimEnd = 10
+        // 2 MB * 8 * 0.9 / 5 s, minus 128k audio.
+        XCTAssertEqual(bitrate(profile, source: 0), 2_752_000)
+    }
+
+    func testResolutionCapUsesShorterSide() {
+        let landscape = HardwareEncoder.outputSize(for: CGSize(width: 1920, height: 1080), maxResolution: 720)
+        XCTAssertEqual([landscape.width, landscape.height], [1280, 720])
+        let portrait = HardwareEncoder.outputSize(for: CGSize(width: 1080, height: 1920), maxResolution: 720)
+        XCTAssertEqual([portrait.width, portrait.height], [720, 1280])
+        let small = HardwareEncoder.outputSize(for: CGSize(width: 640, height: 360), maxResolution: 720)
+        XCTAssertEqual([small.width, small.height], [640, 360])
+    }
+
+    func testAACSampleRateStaysInSupportedRange() {
+        XCTAssertEqual(HardwareEncoder.aacSampleRate(for: 96_000), 48_000)
+        XCTAssertEqual(HardwareEncoder.aacSampleRate(for: 44_100), 44_100)
+        XCTAssertEqual(HardwareEncoder.aacSampleRate(for: 8_000), 44_100)
     }
 
     // MARK: - Helpers
@@ -70,11 +198,14 @@ final class HardwareEncoderTests: XCTestCase {
         return events
     }
 
-    private func makeVideo(seconds: Double) throws -> URL {
+    private func makeVideo(seconds: Double, metadata: [AVMetadataItem] = []) throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("hw-src-\(UUID().uuidString).mov")
         let size = CGSize(width: 320, height: 240)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        // Index first, so a truncated copy still opens.
+        writer.shouldOptimizeForNetworkUse = true
+        writer.metadata = metadata
         let settings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: Int(size.width),

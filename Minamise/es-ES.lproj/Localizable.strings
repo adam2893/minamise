@@ -1,7 +1,7 @@
 "1080p H.264 — optimal for Instagram posts." = "1080p H.264 — ideal para publicaciones de Instagram.";
 "480p H.264 — fits most email attachment limits." = "480p H.264 — cabe en la mayoría de los límites de adjuntos.";
 "720p H.264 — small enough to send quickly." = "720p H.264 — lo bastante pequeño para enviarlo rápido.";
-"720p H.264 — stays under Discord's 25 MB limit." = "720p H.264 — se mantiene bajo el límite de 25 MB de Discord.";
+"720p H.264 — stays under Discord's 20 MB limit." = "720p H.264 — se mantiene bajo el límite de 20 MB de Discord.";
 "720p H.264 with faststart — ready to embed." = "720p H.264 con faststart — listo para insertar.";
 "About" = "Acerca de";
 "About Minamise" = "Acerca de Minamise";
@@ -279,7 +279,7 @@
 "Originals will be deleted" = "Se eliminarán los originales";
 "Delete originals after saving?" = "¿Eliminar originales después de guardar?";
 "Save and Delete Originals" = "Guardar y eliminar originales";
-"New files are saved to Photos first. The originals cannot be recovered." = "Los archivos nuevos se guardan primero en Fotos. Los originales no se pueden recuperar.";
+"New files are saved to Photos first. Originals then move to Recently Deleted." = "Los archivos nuevos se guardan primero en Fotos. Después, los originales pasan a «Eliminado».";
 "Results" = "Resultados";
 "%lld saved · %lld failed" = "%lld guardados · %lld fallidos";
 "Media" = "Contenido";
@@ -299,7 +299,7 @@
 "Newest first" = "Más recientes primero";
 "After Saving" = "Después de guardar";
 "Delete originals after saving" = "Eliminar originales después de guardar";
-"New files are saved to Photos first. Deleted originals cannot be recovered." = "Los archivos nuevos se guardan primero en Fotos. Los originales eliminados no se pueden recuperar.";
+"The result saved too little space, so the original was kept." = "El resultado ahorraba muy poco espacio, así que se conservó el original.";
 "selected" = "seleccionado";
 "not selected" = "no seleccionado";
 "Photos access is required to scan your library." = "Se requiere acceso a Fotos para analizar la biblioteca.";
@@ -346,3 +346,4 @@
 "Drag to compare" = "Arrastra para comparar";
 "Scan Now" = "Escanear ahora";
 "Scan Again" = "Escanear de nuevo";
+"Live Photos are saved as still photos. Their originals are never deleted." = "Las Live Photos se guardan como fotos fijas. Sus originales nunca se eliminan.";

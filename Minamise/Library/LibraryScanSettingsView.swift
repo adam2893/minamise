@@ -29,6 +29,9 @@ struct LibraryScanSettingsView: View {
                 Toggle("Screenshots", isOn: $viewModel.settings.includeScreenshots)
                 Toggle("RAW", isOn: $viewModel.settings.includeRAW)
                 Toggle("Live Photos", isOn: $viewModel.settings.includeLivePhotos)
+                Text("Live Photos are saved as still photos. Their originals are never deleted.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Sort") {
@@ -44,7 +47,7 @@ struct LibraryScanSettingsView: View {
                     "Delete originals after saving",
                     isOn: $viewModel.settings.deleteOriginalsAfterSaving
                 )
-                Text("New files are saved to Photos first. Deleted originals cannot be recovered.")
+                Text("New files are saved to Photos first. Originals then move to Recently Deleted.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

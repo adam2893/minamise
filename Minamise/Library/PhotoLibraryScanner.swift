@@ -13,61 +13,73 @@ enum LibraryScanError: Error, Sendable {
     case notAuthorized
 }
 
-/// Fast PhotoKit pass: metadata and resource sizes only, no frame decode.
+/// PhotoKit pass over metadata, file sizes and video codecs. No frame decode.
 enum PhotoLibraryScanner {
+    private static let maxConcurrentProbes = 8
+
     static func scan(settings: LibraryScanSettings) async throws -> LibraryScanResult {
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard status == .authorized || status == .limited else {
             throw LibraryScanError.notAuthorized
         }
-        return try await Task.detached(priority: .userInitiated) {
-            try scanSynchronously(settings: settings)
-        }.value
-    }
 
-    private static func scanSynchronously(settings: LibraryScanSettings) throws -> LibraryScanResult {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         options.includeHiddenAssets = false
         options.wantsIncrementalChangeDetails = false
-
         let fetch = PHAsset.fetchAssets(with: options)
-        var candidates: [LibraryCandidate] = []
-        var scanned = 0
 
-        fetch.enumerateObjects { asset, _, stop in
-            if Task.isCancelled {
-                stop.pointee = true
-                return
+        let candidates = try await withThrowingTaskGroup(of: LibraryCandidate?.self) { group in
+            var found: [LibraryCandidate] = []
+            for index in 0..<fetch.count {
+                try Task.checkCancellation()
+                if index >= maxConcurrentProbes, let candidate = try await group.next() ?? nil {
+                    found.append(candidate)
+                }
+                let asset = fetch.object(at: index)
+                group.addTask { await candidate(for: asset, settings: settings) }
             }
-            scanned += 1
-
-            let mediaType: EncodingProfile.MediaType?
-            switch asset.mediaType {
-            case .video: mediaType = .video
-            case .image: mediaType = .image
-            default: mediaType = nil
+            for try await candidate in group {
+                if let candidate { found.append(candidate) }
             }
-            guard let mediaType else { return }
+            return found
+        }
+        try Task.checkCancellation()
 
-            let resources = PHAssetResource.assetResources(for: asset)
-            let original = resources.first {
-                $0.type == .photo || $0.type == .video
-                    || $0.type == .fullSizePhoto || $0.type == .fullSizeVideo
-            }
+        let sorted = Array(
+            LibraryHeuristics.sorted(candidates, by: settings.sortOrder).prefix(settings.candidateLimit)
+        )
+        return LibraryScanResult(
+            candidates: sorted,
+            scannedCount: fetch.count,
+            totalBytes: sorted.reduce(0) { $0 + $1.fileSize },
+            estimatedSavings: LibraryHeuristics.totalEstimatedSavings(sorted)
+        )
+    }
 
-            let isRAW = resources.contains { resource in
-                guard let type = UTType(resource.uniformTypeIdentifier) else { return false }
-                return type.conforms(to: .rawImage)
-            }
+    private static func candidate(for asset: PHAsset, settings: LibraryScanSettings) async -> LibraryCandidate? {
+        let mediaType: EncodingProfile.MediaType
+        switch asset.mediaType {
+        case .video: mediaType = .video
+        case .image: mediaType = .image
+        default: return nil
+        }
 
-            // TODO(1.1): confirm a review-safe PHAssetResource size path before shipping;
-            // the current probe uses KVC and must not be the only production source.
-            let snapshot = LibraryAssetSnapshot(
+        let resources = PHAssetResource.assetResources(for: asset)
+        let original = resources.first {
+            $0.type == .photo || $0.type == .video
+                || $0.type == .fullSizePhoto || $0.type == .fullSizeVideo
+        }
+        let isRAW = resources.contains { resource in
+            UTType(resource.uniformTypeIdentifier)?.conforms(to: .rawImage) == true
+        }
+
+        func snapshot(bytes: Int64, codec: String?) -> LibraryAssetSnapshot {
+            LibraryAssetSnapshot(
                 mediaType: mediaType,
-                fileSize: PhotoLibraryProbe.estimatedTotalBytes(for: asset),
+                fileSize: bytes,
                 duration: asset.mediaType == .video ? asset.duration : nil,
-                codecHint: nil,
+                codecHint: codec,
                 uniformTypeIdentifier: original?.uniformTypeIdentifier,
                 isScreenshot: asset.mediaSubtypes.contains(.photoScreenshot),
                 isRAW: isRAW,
@@ -76,32 +88,22 @@ enum PhotoLibraryScanner {
                 isHighFrameRate: asset.mediaSubtypes.contains(.videoHighFrameRate),
                 isTimelapse: asset.mediaSubtypes.contains(.videoTimelapse)
             )
-
-            guard LibraryHeuristics.isCandidate(snapshot, settings: settings) else { return }
-            candidates.append(
-                LibraryCandidate(
-                    assetIdentifier: asset.localIdentifier,
-                    displayName: original?.originalFilename,
-                    pixelWidth: asset.pixelWidth,
-                    pixelHeight: asset.pixelHeight,
-                    creationDate: asset.creationDate,
-                    snapshot: snapshot
-                )
-            )
         }
 
-        if Task.isCancelled { throw CancellationError() }
+        // Opening the file is the slow part; skip items no size could qualify.
+        guard LibraryHeuristics.isCandidate(snapshot(bytes: .max, codec: nil), settings: settings),
+              let file = await PhotoLibraryProbe.localFile(for: asset)
+        else { return nil }
 
-        var sorted = LibraryHeuristics.sorted(candidates, by: settings.sortOrder)
-        if sorted.count > settings.candidateLimit {
-            sorted = Array(sorted.prefix(settings.candidateLimit))
-        }
-
-        return LibraryScanResult(
-            candidates: sorted,
-            scannedCount: scanned,
-            totalBytes: sorted.reduce(0) { $0 + $1.fileSize },
-            estimatedSavings: LibraryHeuristics.totalEstimatedSavings(sorted)
+        let measured = snapshot(bytes: file.bytes, codec: file.codec)
+        guard LibraryHeuristics.isCandidate(measured, settings: settings) else { return nil }
+        return LibraryCandidate(
+            assetIdentifier: asset.localIdentifier,
+            displayName: original?.originalFilename,
+            pixelWidth: asset.pixelWidth,
+            pixelHeight: asset.pixelHeight,
+            creationDate: asset.creationDate,
+            snapshot: measured
         )
     }
 }

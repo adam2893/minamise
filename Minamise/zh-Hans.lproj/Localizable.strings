@@ -1,7 +1,7 @@
 "1080p H.264 — optimal for Instagram posts." = "1080p H.264 — 最适合 Instagram 帖子。";
 "480p H.264 — fits most email attachment limits." = "480p H.264 — 符合大多数邮件附件大小限制。";
 "720p H.264 — small enough to send quickly." = "720p H.264 — 小到可以快速发送。";
-"720p H.264 — stays under Discord's 25 MB limit." = "720p H.264 — 保持在 Discord 的 25 MB 限制内。";
+"720p H.264 — stays under Discord's 20 MB limit." = "720p H.264 — 保持在 Discord 的 20 MB 限制内。";
 "720p H.264 with faststart — ready to embed." = "720p H.264（faststart）— 可直接嵌入。";
 "About" = "关于";
 "About Minamise" = "关于 Minamise";
@@ -279,7 +279,7 @@
 "Originals will be deleted" = "将删除原始文件";
 "Delete originals after saving?" = "保存后删除原始文件？";
 "Save and Delete Originals" = "保存并删除原始文件";
-"New files are saved to Photos first. The originals cannot be recovered." = "新文件会先保存到照片。原始文件无法恢复。";
+"New files are saved to Photos first. Originals then move to Recently Deleted." = "新文件会先保存到照片。原始文件随后会移到“最近删除”。";
 "Results" = "结果";
 "%lld saved · %lld failed" = "已保存 %lld 个 · 失败 %lld 个";
 "Media" = "媒体";
@@ -299,7 +299,7 @@
 "Newest first" = "从新到旧";
 "After Saving" = "保存后";
 "Delete originals after saving" = "保存后删除原始文件";
-"New files are saved to Photos first. Deleted originals cannot be recovered." = "新文件会先保存到照片。已删除的原始文件无法恢复。";
+"The result saved too little space, so the original was kept." = "结果节省的空间太少，因此保留了原件。";
 "selected" = "已选择";
 "not selected" = "未选择";
 "Photos access is required to scan your library." = "扫描图库需要访问照片。";
@@ -346,3 +346,4 @@
 "Drag to compare" = "拖动以对比";
 "Scan Now" = "立即扫描";
 "Scan Again" = "重新扫描";
+"Live Photos are saved as still photos. Their originals are never deleted." = "实况照片会存储为静态照片，其原件绝不会被删除。";

@@ -4,6 +4,8 @@ Minamise uses **Apple Generic Versioning** so build/marketing numbers stay consi
 
 Reference: [QA1827 — Automating Version and Build Numbers Using agvtool](https://developer.apple.com/library/content/qa/qa1827/_index.html)
 
+**Current (31 Jul 2026):** see [STATUS.md](../STATUS.md) — marketing **1.0.2** in repo; TestFlight build **12**; App Review on **1.0.0**. CI bumps build from ASC on each `fastlane beta`.
+
 ## What the two numbers mean
 
 | Name | Info.plist key | Example | When to change |

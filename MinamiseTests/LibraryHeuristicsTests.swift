@@ -80,6 +80,10 @@ final class LibraryHeuristicsTests: XCTestCase {
         )
     }
 
+    func testProbedCodecIsRecognised() {
+        XCTAssertEqual(PhotoLibraryProbe.fourCC(HDRDetector.fourCC("hvc1")), "hvc1")
+    }
+
     func testSpecialVideoSubtypesAreSkipped() {
         let settings = LibraryScanSettings()
         XCTAssertFalse(LibraryHeuristics.isVideoCandidate(

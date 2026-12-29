@@ -1,7 +1,7 @@
 "1080p H.264 — optimal for Instagram posts." = "1080p H.264 — เหมาะที่สุดสำหรับโพสต์ Instagram";
 "480p H.264 — fits most email attachment limits." = "480p H.264 — อยู่ในขีดจำกัดไฟล์แนบอีเมลส่วนใหญ่";
 "720p H.264 — small enough to send quickly." = "720p H.264 — เล็กพอที่จะส่งได้รวดเร็ว";
-"720p H.264 — stays under Discord's 25 MB limit." = "720p H.264 — อยู่ภายใต้ขีดจำกัด 25 MB ของ Discord";
+"720p H.264 — stays under Discord's 20 MB limit." = "720p H.264 — อยู่ภายใต้ขีดจำกัด 20 MB ของ Discord";
 "720p H.264 with faststart — ready to embed." = "720p H.264 (faststart) — พร้อมฝัง";
 "About" = "เกี่ยวกับ";
 "About Minamise" = "เกี่ยวกับ Minamise";
@@ -279,7 +279,7 @@
 "Originals will be deleted" = "ต้นฉบับจะถูกลบ";
 "Delete originals after saving?" = "ลบต้นฉบับหลังบันทึกหรือไม่";
 "Save and Delete Originals" = "บันทึกและลบต้นฉบับ";
-"New files are saved to Photos first. The originals cannot be recovered." = "ไฟล์ใหม่จะถูกบันทึกไปยังรูปภาพก่อน ต้นฉบับกู้คืนไม่ได้";
+"New files are saved to Photos first. Originals then move to Recently Deleted." = "ไฟล์ใหม่จะถูกบันทึกไปยังรูปภาพก่อน จากนั้นต้นฉบับจะย้ายไปที่ 'ลบล่าสุด'";
 "Results" = "ผลลัพธ์";
 "%lld saved · %lld failed" = "บันทึก %lld รายการ · ล้มเหลว %lld รายการ";
 "Media" = "สื่อ";
@@ -299,7 +299,7 @@
 "Newest first" = "ใหม่ที่สุดก่อน";
 "After Saving" = "หลังบันทึก";
 "Delete originals after saving" = "ลบต้นฉบับหลังบันทึก";
-"New files are saved to Photos first. Deleted originals cannot be recovered." = "ไฟล์ใหม่จะถูกบันทึกไปยังรูปภาพก่อน ต้นฉบับที่ลบแล้วจะกู้คืนไม่ได้";
+"The result saved too little space, so the original was kept." = "ผลลัพธ์ประหยัดพื้นที่ได้น้อยเกินไป จึงเก็บต้นฉบับไว้";
 "selected" = "เลือกแล้ว";
 "not selected" = "ไม่ได้เลือก";
 "Photos access is required to scan your library." = "ต้องเข้าถึงรูปภาพเพื่อสแกนคลังภาพ";
@@ -346,3 +346,4 @@
 "Drag to compare" = "ลากเพื่อเปรียบเทียบ";
 "Scan Now" = "สแกนตอนนี้";
 "Scan Again" = "สแกนอีกครั้ง";
+"Live Photos are saved as still photos. Their originals are never deleted." = "ไลฟ์โฟโต้จะถูกบันทึกเป็นภาพนิ่ง และต้นฉบับจะไม่ถูกลบ";

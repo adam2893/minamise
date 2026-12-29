@@ -1,5 +1,8 @@
 # In-App Purchase icon (tip jar)
 
+**Status:** Three consumable tips exist on ASC (`READY_TO_SUBMIT`). IAP **Image** (1024) may still be missing/locked.  
+**Project status:** [STATUS.md](../STATUS.md)
+
 ## Why the system sheet has no Minamise icon
 
 The **Apple payment sheet** does **not** read your Xcode App Icon for IAP rows the way you might expect during local/Sandbox testing.

@@ -1,4 +1,6 @@
+import AVFoundation
 import Foundation
+import ImageIO
 import Observation
 import Photos
 import UniformTypeIdentifiers
@@ -15,6 +17,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
     case assetMissing
     case resourceMissing
     case encodeFailed(String?)
+    case notSmaller
     case photosSaveFailed
     case photosDeleteFailed
 
@@ -23,6 +26,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
         case .assetMissing: return String(localized: "The photo could not be found.")
         case .resourceMissing: return String(localized: "No original resource is available for this item.")
         case .encodeFailed(let message): return message ?? String(localized: "Encoding failed.")
+        case .notSmaller: return String(localized: "The result saved too little space, so the original was kept.")
         case .photosSaveFailed: return String(localized: "The result could not be saved to Photos.")
         case .photosDeleteFailed: return String(localized: "The original could not be deleted.")
         }
@@ -46,7 +50,10 @@ final class LibraryEncodeCoordinator {
     var completedCount = 0
     var failedCount = 0
     var results: [LibraryEncodeResult] = []
+    /// Set when the new files were saved but the originals are still there.
+    var deleteWarning: String?
 
+    private let lifecycle = EncodeLifecycle()
     private var activeEngine: (any MediaEncoderProtocol)?
     private var cancelled = false
 
@@ -66,10 +73,14 @@ final class LibraryEncodeCoordinator {
         completedCount = 0
         failedCount = 0
         results = []
+        deleteWarning = nil
         cancelled = false
         state = .running
+        lifecycle.begin(name: "Minamise.Library")
+        var replacedIdentifiers: [String] = []
 
         defer {
+            lifecycle.end()
             activeEngine = nil
             state = cancelled ? .cancelled : .finished
         }
@@ -88,7 +99,12 @@ final class LibraryEncodeCoordinator {
                 if cancelled || Task.isCancelled { throw CancellationError() }
 
                 let profile = profile(for: candidate)
-                let output = MediaImporter.outputURL(for: profile, source: staged)
+                // MP4 drops camera details; MOV keeps them.
+                let output = MediaImporter.outputURL(
+                    for: profile,
+                    source: staged,
+                    forcedExtension: candidate.isVideo ? "mov" : nil
+                )
                 defer { try? FileManager.default.removeItem(at: output) }
 
                 let engine = makeEngine(for: profile)
@@ -109,21 +125,17 @@ final class LibraryEncodeCoordinator {
                     throw LibraryEncodeError.encodeFailed(lastEvent?.message)
                 }
 
+                let inputBytes = Self.fileSize(staged)
+                let outputBytes = Self.fileSize(output)
+                try await Self.validate(output: output, against: staged, mediaType: candidate.mediaType)
+
                 let newIdentifier = try await saveToPhotos(
                     url: output,
-                    mediaType: candidate.mediaType
+                    replacing: candidate
                 )
-                let outputBytes = (try? FileManager.default
-                    .attributesOfItem(atPath: output.path)[.size] as? NSNumber)?.int64Value ?? 0
-                SavingsTracker.record(inputBytes: candidate.fileSize, outputBytes: outputBytes)
-
-                var warning: String?
-                if settings.deleteOriginalsAfterSaving {
-                    do {
-                        try await deleteOriginal(identifier: candidate.assetIdentifier)
-                    } catch {
-                        warning = String(localized: "Saved, but couldn't delete the original: \(error.localizedDescription)")
-                    }
+                SavingsTracker.record(inputBytes: inputBytes, outputBytes: outputBytes)
+                if Self.mayDeleteOriginal(of: candidate) {
+                    replacedIdentifiers.append(candidate.assetIdentifier)
                 }
 
                 results.append(
@@ -131,7 +143,7 @@ final class LibraryEncodeCoordinator {
                         candidate: candidate,
                         newAssetIdentifier: newIdentifier,
                         outputBytes: outputBytes,
-                        errorMessage: warning
+                        errorMessage: nil
                     )
                 )
                 completedCount += 1
@@ -150,6 +162,15 @@ final class LibraryEncodeCoordinator {
                 )
             }
         }
+
+        // One request for the whole run: Photos asks the user to confirm each one.
+        if settings.deleteOriginalsAfterSaving, !replacedIdentifiers.isEmpty {
+            do {
+                try await deleteOriginals(identifiers: replacedIdentifiers)
+            } catch {
+                deleteWarning = String(localized: "Saved, but couldn't delete the original: \(error.localizedDescription)")
+            }
+        }
     }
 
     func cancel() {
@@ -162,8 +183,14 @@ final class LibraryEncodeCoordinator {
         let kind: EncodingProfile.Kind = candidate.mediaType == .video ? .highEfficiency : .convertToHEIC
         var profile = EncodingProfile.preset(for: kind)
         profile.qualityCRF = kind.crf(for: 0.5)
-        profile.stripMetadata = true
+        // The result may replace the original, so camera details must survive.
+        profile.stripMetadata = false
         return profile
+    }
+
+    /// The result is a still, so deleting a Live Photo would lose its motion.
+    static func mayDeleteOriginal(of candidate: LibraryCandidate) -> Bool {
+        !candidate.isLivePhoto
     }
 
     // MARK: - Pipeline
@@ -173,10 +200,9 @@ final class LibraryEncodeCoordinator {
         guard let asset = fetch.firstObject else { throw LibraryEncodeError.assetMissing }
 
         let resources = PHAssetResource.assetResources(for: asset)
-        let preferred: [PHAssetResourceType] = candidate.mediaType == .video
-            ? [.video, .fullSizeVideo]
-            : [.photo, .fullSizePhoto, .alternatePhoto]
-        guard let resource = resources.first(where: { preferred.contains($0.type) }) ?? resources.first else {
+        guard let resource = Self.preferredTypes(for: candidate.mediaType).lazy
+            .compactMap({ type in resources.first { $0.type == type } }).first ?? resources.first
+        else {
             throw LibraryEncodeError.resourceMissing
         }
 
@@ -206,6 +232,72 @@ final class LibraryEncodeCoordinator {
         return staged
     }
 
+    /// Full-size resources exist only on edited assets and hold what the user sees,
+    /// so they win over the unedited original.
+    static func preferredTypes(for mediaType: EncodingProfile.MediaType) -> [PHAssetResourceType] {
+        mediaType == .video
+            ? [.fullSizeVideo, .video]
+            : [.fullSizePhoto, .photo, .alternatePhoto]
+    }
+
+    nonisolated static func fileSize(_ url: URL) -> Int64 {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
+    }
+
+    /// A smaller saving than this isn't worth another lossy encode.
+    nonisolated static let minimumSavedFraction = 0.1
+
+    /// Last check before a result may replace an original: complete and clearly smaller.
+    nonisolated static func validate(
+        output: URL,
+        against source: URL,
+        mediaType: EncodingProfile.MediaType
+    ) async throws {
+        let outputBytes = fileSize(output)
+        guard outputBytes > 0 else { throw LibraryEncodeError.encodeFailed(nil) }
+        guard Double(outputBytes) <= Double(fileSize(source)) * (1 - minimumSavedFraction) else {
+            throw LibraryEncodeError.notSmaller
+        }
+
+        switch mediaType {
+        case .image:
+            guard let expected = decodedSize(source), decodedSize(output) == expected else {
+                throw LibraryEncodeError.encodeFailed(nil)
+            }
+        case .video:
+            guard let expected = try await duration(source, of: .video),
+                  let actual = try await duration(output, of: .video),
+                  abs(expected - actual) <= 0.5
+            else { throw LibraryEncodeError.encodeFailed(nil) }
+
+            // The encoder falls back to silent video when it can't handle the sound.
+            if let expected = try await duration(source, of: .audio) {
+                guard let actual = try await duration(output, of: .audio),
+                      abs(expected - actual) <= 0.5
+                else { throw LibraryEncodeError.encodeFailed(nil) }
+            }
+        case .audio:
+            break
+        }
+    }
+
+    /// Pixel size of a complete, decodable image; nil when it's damaged.
+    private nonisolated static func decodedSize(_ url: URL) -> CGSize? {
+        let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, options)
+        else { return nil }
+        return CGSize(width: image.width, height: image.height)
+    }
+
+    /// Length of the first track of this type; nil when there is none.
+    private nonisolated static func duration(_ url: URL, of type: AVMediaType) async throws -> Double? {
+        guard let track = try await AVURLAsset(url: url).loadTracks(withMediaType: type).first else {
+            return nil
+        }
+        return try await track.load(.timeRange).duration.seconds
+    }
+
     private func makeEngine(for profile: EncodingProfile) -> any MediaEncoderProtocol {
         MediaEngineFactory.make(for: profile)
     }
@@ -230,20 +322,30 @@ final class LibraryEncodeCoordinator {
 
     private func saveToPhotos(
         url: URL,
-        mediaType: EncodingProfile.MediaType
-    ) async throws -> String? {
+        replacing candidate: LibraryCandidate
+    ) async throws -> String {
+        let original = PHAsset.fetchAssets(
+            withLocalIdentifiers: [candidate.assetIdentifier],
+            options: nil
+        ).firstObject
         var placeholder: PHObjectPlaceholder?
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             PHPhotoLibrary.shared().performChanges {
                 let request: PHAssetChangeRequest?
-                switch mediaType {
+                switch candidate.mediaType {
                 case .video:
                     request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
                 case .image:
                     request = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
                 case .audio:
                     request = nil
+                }
+                // Keep the original's place in the library.
+                if let original {
+                    request?.creationDate = original.creationDate
+                    request?.location = original.location
+                    request?.isFavorite = original.isFavorite
                 }
                 placeholder = request?.placeholderForCreatedAsset
             } completionHandler: { success, error in
@@ -255,16 +357,20 @@ final class LibraryEncodeCoordinator {
             }
         }
 
-        return placeholder?.localIdentifier
+        // Photos reports success even when no asset was created.
+        guard let identifier = placeholder?.localIdentifier,
+              PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).count == 1
+        else { throw LibraryEncodeError.photosSaveFailed }
+        return identifier
     }
 
-    private func deleteOriginal(identifier: String) async throws {
-        let fetch = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil)
-        guard let asset = fetch.firstObject else { return }
+    private func deleteOriginals(identifiers: [String]) async throws {
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+        guard assets.count > 0 else { return }
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest.deleteAssets([asset] as NSArray)
+                PHAssetChangeRequest.deleteAssets(assets)
             } completionHandler: { success, error in
                 if success {
                     continuation.resume()

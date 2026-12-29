@@ -136,14 +136,14 @@ final class ShareViewController: UIViewController {
                 continue
             }
 
-            if let url = await loadFile(from: provider, typeIdentifier: type.identifier) {
-                return LoadedMedia(url: url, displayName: url.lastPathComponent)
+            if let media = await loadFile(from: provider, typeIdentifier: type.identifier) {
+                return media
             }
         }
         return nil
     }
 
-    private func loadFile(from provider: NSItemProvider, typeIdentifier: String) async -> URL? {
+    private func loadFile(from provider: NSItemProvider, typeIdentifier: String) async -> LoadedMedia? {
         await withCheckedContinuation { continuation in
             provider.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { url, _ in
                 guard let url else {
@@ -159,7 +159,7 @@ final class ShareViewController: UIViewController {
                         try FileManager.default.removeItem(at: temp)
                     }
                     try FileManager.default.copyItem(at: url, to: temp)
-                    continuation.resume(returning: temp)
+                    continuation.resume(returning: LoadedMedia(url: temp, displayName: url.lastPathComponent))
                 } catch {
                     continuation.resume(returning: nil)
                 }

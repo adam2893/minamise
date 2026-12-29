@@ -73,7 +73,7 @@ struct LibraryCleanerView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("New files are saved to Photos first. The originals cannot be recovered.")
+            Text("New files are saved to Photos first. Originals then move to Recently Deleted.")
         }
         .confirmationDialog(
             "HDR video selected",
@@ -149,6 +149,12 @@ struct LibraryCleanerView: View {
                 Section("Results") {
                     Text("\(coordinator.completedCount) saved · \(coordinator.failedCount) failed")
                         .font(.footnote)
+
+                    if let warning = coordinator.deleteWarning {
+                        Label(warning, systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
 
                     ForEach(coordinator.results) { result in
                         if let error = result.errorMessage {
@@ -282,6 +288,12 @@ struct LibraryCleanerView: View {
                 Label("Originals will be deleted", systemImage: "trash")
                     .font(.caption2)
                     .foregroundStyle(.orange)
+            }
+
+            if viewModel.selectedCandidates.contains(where: \.isLivePhoto) {
+                Label("Live Photos are saved as still photos. Their originals are never deleted.", systemImage: "livephoto")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             }
 
             Button {

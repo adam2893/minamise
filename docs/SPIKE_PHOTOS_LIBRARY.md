@@ -1,8 +1,10 @@
 # Spike: Photos library APIs for Minamise 1.1
 
 **Date:** 2026-07-31  
+**Status:** API helpers landed · **device checklist still open**  
 **Code:** `Minamise/Library/PhotoLibraryProbe.swift`  
-**Spec:** `docs/SPEC_1.1_LIBRARY_CLEANER.md`
+**Spec:** `docs/SPEC_1.1_LIBRARY_CLEANER.md`  
+**Project status:** [STATUS.md](../STATUS.md)
 
 ## Goal
 

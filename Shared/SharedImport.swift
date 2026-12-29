@@ -165,13 +165,15 @@ enum SharedImport {
         guard let inbox = inboxURL,
               let entries = try? FileManager.default.contentsOfDirectory(
                 at: inbox,
-                includingPropertiesForKeys: [.creationDateKey]
+                includingPropertiesForKeys: [.addedToDirectoryDateKey]
               )
         else { return }
 
         let cutoff = Date().addingTimeInterval(-maxAge)
         for url in entries {
-            if let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
+            // Not creationDate: copies keep the original's, so a just-shared old file
+            // would be deleted before the app imports it.
+            if let date = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate,
                date < cutoff {
                 try? FileManager.default.removeItem(at: url)
             }

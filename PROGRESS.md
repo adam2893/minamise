@@ -7,7 +7,7 @@
 | Field | Value |
 |-------|--------|
 | Target | iOS 18+, Swift 5.9+, SwiftUI, MVVM |
-| Tests | **107** unit tests (`MinamiseTests`) |
+| Tests | **129** unit tests (`MinamiseTests`) |
 | Marketing version | **1.21.0** (`project.yml`) |
 | Latest TestFlight | **1.20.0 (36)** — 1.21.0 blocked by GitHub Actions billing |
 | CI | Unit tests on push/PR (`.github/workflows/ci.yml`) |
