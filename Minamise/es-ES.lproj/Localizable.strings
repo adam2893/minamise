@@ -299,7 +299,7 @@
 "Newest first" = "Más recientes primero";
 "After Saving" = "Después de guardar";
 "Delete originals after saving" = "Eliminar originales después de guardar";
-"The result wasn't smaller, so the original was kept." = "El resultado no era más pequeño, así que se conservó el original.";
+"The result saved too little space, so the original was kept." = "El resultado ahorraba muy poco espacio, así que se conservó el original.";
 "selected" = "seleccionado";
 "not selected" = "no seleccionado";
 "Photos access is required to scan your library." = "Se requiere acceso a Fotos para analizar la biblioteca.";
@@ -346,3 +346,4 @@
 "Drag to compare" = "Arrastra para comparar";
 "Scan Now" = "Escanear ahora";
 "Scan Again" = "Escanear de nuevo";
+"Live Photos are saved as still photos. Their originals are never deleted." = "Las Live Photos se guardan como fotos fijas. Sus originales nunca se eliminan.";

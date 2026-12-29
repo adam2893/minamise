@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import ImageIO
 import Observation
 import Photos
 import UniformTypeIdentifiers
@@ -25,7 +26,7 @@ enum LibraryEncodeError: LocalizedError, Sendable {
         case .assetMissing: return String(localized: "The photo could not be found.")
         case .resourceMissing: return String(localized: "No original resource is available for this item.")
         case .encodeFailed(let message): return message ?? String(localized: "Encoding failed.")
-        case .notSmaller: return String(localized: "The result wasn't smaller, so the original was kept.")
+        case .notSmaller: return String(localized: "The result saved too little space, so the original was kept.")
         case .photosSaveFailed: return String(localized: "The result could not be saved to Photos.")
         case .photosDeleteFailed: return String(localized: "The original could not be deleted.")
         }
@@ -98,7 +99,12 @@ final class LibraryEncodeCoordinator {
                 if cancelled || Task.isCancelled { throw CancellationError() }
 
                 let profile = profile(for: candidate)
-                let output = MediaImporter.outputURL(for: profile, source: staged)
+                // MP4 drops camera details; MOV keeps them.
+                let output = MediaImporter.outputURL(
+                    for: profile,
+                    source: staged,
+                    forcedExtension: candidate.isVideo ? "mov" : nil
+                )
                 defer { try? FileManager.default.removeItem(at: output) }
 
                 let engine = makeEngine(for: profile)
@@ -128,7 +134,9 @@ final class LibraryEncodeCoordinator {
                     replacing: candidate
                 )
                 SavingsTracker.record(inputBytes: inputBytes, outputBytes: outputBytes)
-                replacedIdentifiers.append(candidate.assetIdentifier)
+                if Self.mayDeleteOriginal(of: candidate) {
+                    replacedIdentifiers.append(candidate.assetIdentifier)
+                }
 
                 results.append(
                     LibraryEncodeResult(
@@ -175,8 +183,14 @@ final class LibraryEncodeCoordinator {
         let kind: EncodingProfile.Kind = candidate.mediaType == .video ? .highEfficiency : .convertToHEIC
         var profile = EncodingProfile.preset(for: kind)
         profile.qualityCRF = kind.crf(for: 0.5)
-        profile.stripMetadata = true
+        // The result may replace the original, so camera details must survive.
+        profile.stripMetadata = false
         return profile
+    }
+
+    /// The result is a still, so deleting a Live Photo would lose its motion.
+    static func mayDeleteOriginal(of candidate: LibraryCandidate) -> Bool {
+        !candidate.isLivePhoto
     }
 
     // MARK: - Pipeline
@@ -226,30 +240,60 @@ final class LibraryEncodeCoordinator {
             : [.fullSizePhoto, .photo, .alternatePhoto]
     }
 
-    static func fileSize(_ url: URL) -> Int64 {
+    nonisolated static func fileSize(_ url: URL) -> Int64 {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0
     }
 
-    /// Last check before a result may replace an original: complete and smaller.
-    static func validate(
+    /// A smaller saving than this isn't worth another lossy encode.
+    nonisolated static let minimumSavedFraction = 0.1
+
+    /// Last check before a result may replace an original: complete and clearly smaller.
+    nonisolated static func validate(
         output: URL,
         against source: URL,
         mediaType: EncodingProfile.MediaType
     ) async throws {
         let outputBytes = fileSize(output)
         guard outputBytes > 0 else { throw LibraryEncodeError.encodeFailed(nil) }
-        guard outputBytes < fileSize(source) else { throw LibraryEncodeError.notSmaller }
+        guard Double(outputBytes) <= Double(fileSize(source)) * (1 - minimumSavedFraction) else {
+            throw LibraryEncodeError.notSmaller
+        }
 
-        if mediaType == .video {
-            let expected = try await videoDuration(source)
-            let actual = try await videoDuration(output)
-            guard abs(expected - actual) <= 0.5 else { throw LibraryEncodeError.encodeFailed(nil) }
+        switch mediaType {
+        case .image:
+            guard let expected = decodedSize(source), decodedSize(output) == expected else {
+                throw LibraryEncodeError.encodeFailed(nil)
+            }
+        case .video:
+            guard let expected = try await duration(source, of: .video),
+                  let actual = try await duration(output, of: .video),
+                  abs(expected - actual) <= 0.5
+            else { throw LibraryEncodeError.encodeFailed(nil) }
+
+            // The encoder falls back to silent video when it can't handle the sound.
+            if let expected = try await duration(source, of: .audio) {
+                guard let actual = try await duration(output, of: .audio),
+                      abs(expected - actual) <= 0.5
+                else { throw LibraryEncodeError.encodeFailed(nil) }
+            }
+        case .audio:
+            break
         }
     }
 
-    private static func videoDuration(_ url: URL) async throws -> Double {
-        guard let track = try await AVURLAsset(url: url).loadTracks(withMediaType: .video).first else {
-            throw LibraryEncodeError.encodeFailed(nil)
+    /// Pixel size of a complete, decodable image; nil when it's damaged.
+    private nonisolated static func decodedSize(_ url: URL) -> CGSize? {
+        let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, options)
+        else { return nil }
+        return CGSize(width: image.width, height: image.height)
+    }
+
+    /// Length of the first track of this type; nil when there is none.
+    private nonisolated static func duration(_ url: URL, of type: AVMediaType) async throws -> Double? {
+        guard let track = try await AVURLAsset(url: url).loadTracks(withMediaType: type).first else {
+            return nil
         }
         return try await track.load(.timeRange).duration.seconds
     }
@@ -279,7 +323,7 @@ final class LibraryEncodeCoordinator {
     private func saveToPhotos(
         url: URL,
         replacing candidate: LibraryCandidate
-    ) async throws -> String? {
+    ) async throws -> String {
         let original = PHAsset.fetchAssets(
             withLocalIdentifiers: [candidate.assetIdentifier],
             options: nil
@@ -297,7 +341,7 @@ final class LibraryEncodeCoordinator {
                 case .audio:
                     request = nil
                 }
-                // The file's own metadata is stripped; keep its place in the library.
+                // Keep the original's place in the library.
                 if let original {
                     request?.creationDate = original.creationDate
                     request?.location = original.location
@@ -313,7 +357,11 @@ final class LibraryEncodeCoordinator {
             }
         }
 
-        return placeholder?.localIdentifier
+        // Photos reports success even when no asset was created.
+        guard let identifier = placeholder?.localIdentifier,
+              PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).count == 1
+        else { throw LibraryEncodeError.photosSaveFailed }
+        return identifier
     }
 
     private func deleteOriginals(identifiers: [String]) async throws {

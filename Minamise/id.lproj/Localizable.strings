@@ -299,7 +299,7 @@
 "Newest first" = "Terbaru dahulu";
 "After Saving" = "Setelah Menyimpan";
 "Delete originals after saving" = "Hapus asli setelah menyimpan";
-"The result wasn't smaller, so the original was kept." = "Hasilnya tidak lebih kecil, jadi aslinya dipertahankan.";
+"The result saved too little space, so the original was kept." = "Hasilnya terlalu sedikit menghemat ruang, jadi file asli dipertahankan.";
 "selected" = "dipilih";
 "not selected" = "tidak dipilih";
 "Photos access is required to scan your library." = "Akses Foto diperlukan untuk memindai perpustakaan.";
@@ -346,3 +346,4 @@
 "Drag to compare" = "Geser untuk membandingkan";
 "Scan Now" = "Pindai Sekarang";
 "Scan Again" = "Pindai Lagi";
+"Live Photos are saved as still photos. Their originals are never deleted." = "Live Photo disimpan sebagai foto diam. File aslinya tidak pernah dihapus.";

@@ -299,7 +299,7 @@
 "Newest first" = "Önce en yeni";
 "After Saving" = "Kaydettikten Sonra";
 "Delete originals after saving" = "Kaydettikten sonra orijinalleri sil";
-"The result wasn't smaller, so the original was kept." = "Sonuç daha küçük olmadığı için orijinal korundu.";
+"The result saved too little space, so the original was kept." = "Sonuç çok az yer kazandırdı, bu yüzden orijinal korundu.";
 "selected" = "seçildi";
 "not selected" = "seçilmedi";
 "Photos access is required to scan your library." = "Kitaplığını taramak için Fotoğraflar erişimi gerekli.";
@@ -346,3 +346,4 @@
 "Drag to compare" = "Karşılaştırmak için sürükle";
 "Scan Now" = "Şimdi Tara";
 "Scan Again" = "Yeniden Tara";
+"Live Photos are saved as still photos. Their originals are never deleted." = "Canlı Fotoğraflar sabit fotoğraf olarak kaydedilir. Orijinalleri asla silinmez.";

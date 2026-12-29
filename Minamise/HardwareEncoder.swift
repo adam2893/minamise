@@ -222,7 +222,8 @@ final class HardwareEncoder: MediaEncoderProtocol, @unchecked Sendable {
         // Remove any leftover partial file at the destination.
         try? FileManager.default.removeItem(at: destination)
 
-        guard let writer = try? AVAssetWriter(outputURL: destination, fileType: .mp4) else {
+        let fileType: AVFileType = destination.pathExtension.lowercased() == "mov" ? .mov : .mp4
+        guard let writer = try? AVAssetWriter(outputURL: destination, fileType: fileType) else {
             finish(continuation, EncodingProgress.failed(String(localized: "can't create output file")))
             return
         }

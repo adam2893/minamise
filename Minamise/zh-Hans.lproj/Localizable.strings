@@ -299,7 +299,7 @@
 "Newest first" = "从新到旧";
 "After Saving" = "保存后";
 "Delete originals after saving" = "保存后删除原始文件";
-"The result wasn't smaller, so the original was kept." = "结果没有变小，因此保留了原始文件。";
+"The result saved too little space, so the original was kept." = "结果节省的空间太少，因此保留了原件。";
 "selected" = "已选择";
 "not selected" = "未选择";
 "Photos access is required to scan your library." = "扫描图库需要访问照片。";
@@ -346,3 +346,4 @@
 "Drag to compare" = "拖动以对比";
 "Scan Now" = "立即扫描";
 "Scan Again" = "重新扫描";
+"Live Photos are saved as still photos. Their originals are never deleted." = "实况照片会存储为静态照片，其原件绝不会被删除。";

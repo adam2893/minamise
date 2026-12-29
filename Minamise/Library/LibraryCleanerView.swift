@@ -290,6 +290,12 @@ struct LibraryCleanerView: View {
                     .foregroundStyle(.orange)
             }
 
+            if viewModel.selectedCandidates.contains(where: \.isLivePhoto) {
+                Label("Live Photos are saved as still photos. Their originals are never deleted.", systemImage: "livephoto")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
             Button {
                 let selected = viewModel.selectedCandidates
                 if viewModel.settings.deleteOriginalsAfterSaving {

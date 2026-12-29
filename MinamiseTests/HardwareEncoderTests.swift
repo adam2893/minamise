@@ -29,6 +29,29 @@ final class HardwareEncoderTests: XCTestCase {
         XCTAssertEqual(CMTimeGetSeconds(duration), 1.0, accuracy: 0.2)
     }
 
+    func testCameraDetailsSurviveWhenNotStripped() async throws {
+        let make = AVMutableMetadataItem()
+        make.identifier = .quickTimeMetadataMake
+        make.value = "TestCamera" as NSString
+        make.dataType = kCMMetadataBaseDataType_UTF8 as String
+        let source = try makeVideo(seconds: 1, metadata: [make])
+        defer { try? FileManager.default.removeItem(at: source) }
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hw-meta-\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: output) }
+
+        var profile = EncodingProfile.preset(for: .highEfficiency)
+        profile.stripMetadata = false
+        let events = await run(HardwareEncoder(codec: .hevc), source: source, destination: output, profile: profile)
+        XCTAssertEqual(events.last?.phase, .succeeded, events.last?.message ?? "no terminal event")
+
+        var values: [String] = []
+        for item in try await AVURLAsset(url: output).load(.metadata) {
+            if let value = try await item.load(.stringValue) { values.append(value) }
+        }
+        XCTAssertTrue(values.contains("TestCamera"), "\(values)")
+    }
+
     func testDownscaledEncodeSucceeds() async throws {
         let source = try makeVideo(seconds: 1)
         defer { try? FileManager.default.removeItem(at: source) }
@@ -175,13 +198,14 @@ final class HardwareEncoderTests: XCTestCase {
         return events
     }
 
-    private func makeVideo(seconds: Double) throws -> URL {
+    private func makeVideo(seconds: Double, metadata: [AVMetadataItem] = []) throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("hw-src-\(UUID().uuidString).mov")
         let size = CGSize(width: 320, height: 240)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         // Index first, so a truncated copy still opens.
         writer.shouldOptimizeForNetworkUse = true
+        writer.metadata = metadata
         let settings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: Int(size.width),

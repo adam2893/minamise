@@ -192,6 +192,8 @@ final class MinamiseViewModel {
     @ObservationIgnored private var savingsObserver: Task<Void, Never>?
     private var activeEngine: (any MediaEncoderProtocol)?
     private let encodeLifecycle = EncodeLifecycle()
+    /// Replaceable so tests don't need Photos access.
+    @ObservationIgnored var photosSaver: (URL) async -> String? = MinamiseViewModel.addToPhotos
     var durationSeconds: Double?
     var sourcePixelSize: CGSize?
     var sourceFrameRate: Double?
@@ -666,6 +668,7 @@ final class MinamiseViewModel {
     func startEncoding() {
         guard canStart else { return }
         resultReset()
+        isEncoding = true
         Haptics.start()
         // Videos are the encodes long enough to outlive a background grace
         // period; ask for the completion banner only when one starts.
@@ -688,20 +691,18 @@ final class MinamiseViewModel {
         }
     }
 
+    /// `isEncoding` stays true until the run has unwound: it still indexes `jobs`,
+    /// so the queue must not change and no new run may start before that.
     func cancelEncoding() {
         activeEngine?.cancel()
         encodeTask?.cancel()
-        encodeTask = nil
-        isEncoding = false
         progress = .cancelled()
-        encodeLifecycle.end()
         for i in jobs.indices where jobs[i].status == .pending || jobs[i].status == .running {
             jobs[i].status = .cancelled
         }
     }
 
     private func runBatch() async {
-        isEncoding = true
         encodeStartedAt = .now
         encodeLifecycle.begin()
         batchCompletedCount = 0
@@ -921,7 +922,11 @@ final class MinamiseViewModel {
                 autoSave(url: finalURL)
             } else if saveDestination.prefersPhotos(sourceIsPhotos: sourceType == .photos),
                       Self.photosImportExtensions.contains(finalURL.pathExtension.lowercased()) {
-                saveToPhotosLibrary(finalURL, updateMainProgress: false)
+                // The result stays in the results list, so it can still be saved by hand.
+                if let message = await photosSaver(finalURL) {
+                    jobs[index].errorMessage = message
+                    errorMessage = message
+                }
             }
         }
 
@@ -951,8 +956,6 @@ final class MinamiseViewModel {
 
     /// Run one source through multiple output formats sequentially.
     private func runMultiOutput() async {
-        guard let source = jobs.first?.sourceURL else { return }
-        isEncoding = true
         encodeStartedAt = .now
         encodeLifecycle.begin()
         batchCompletedCount = 0
@@ -963,6 +966,7 @@ final class MinamiseViewModel {
             encodeLifecycle.end()
             encodeTask = nil
         }
+        guard let source = jobs.first?.sourceURL else { return }
 
         for kind in multiOutputKinds {
             if Task.isCancelled { break }
@@ -1059,7 +1063,7 @@ final class MinamiseViewModel {
 
         if saveDestination.prefersPhotos(sourceIsPhotos: sourceType == .photos) {
             if Self.photosImportExtensions.contains(ext) {
-                saveToPhotosLibrary(url, updateMainProgress: true)
+                saveSingleToPhotos(url)
             } else {
                 progress = .succeeded(
                     message: String(localized: "Photos can't import") + " .\(ext) — "
@@ -1075,60 +1079,49 @@ final class MinamiseViewModel {
         }
     }
 
-    private func saveToPhotosLibrary(_ url: URL, updateMainProgress: Bool) {
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("minamise-\(UUID().uuidString.prefix(8)).\(url.pathExtension)")
-        do {
-            if FileManager.default.fileExists(atPath: tempURL.path) {
-                try FileManager.default.removeItem(at: tempURL)
-            }
-            try FileManager.default.copyItem(at: url, to: tempURL)
-        } catch {
-            if updateMainProgress {
-                errorMessage = String(localized: "Couldn't stage file for Photos")
-                    + ": \(error.localizedDescription)"
-            }
-            return
-        }
-
-        Task { [weak self] in
-            guard let self else { return }
-            let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-            guard status == .authorized || status == .limited else {
-                try? FileManager.default.removeItem(at: tempURL)
-                if updateMainProgress {
-                    self.errorMessage = String(localized: "Photos access denied. Allow access in Settings → Privacy.")
-                }
+    private func saveSingleToPhotos(_ url: URL) {
+        Task {
+            if let message = await photosSaver(url) {
+                errorMessage = message
                 return
             }
-
-            let isVideo = ["mp4", "mov", "m4v"].contains(tempURL.pathExtension.lowercased())
-            do {
-                try await PHPhotoLibrary.shared().performChanges {
-                    if isVideo {
-                        PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: tempURL)
-                    } else {
-                        PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: tempURL)
-                    }
-                }
-                try? FileManager.default.removeItem(at: tempURL)
-                if updateMainProgress {
-                    self.savedToPhotos = true
-                    self.progress = .succeeded(message: String(localized: "Saved to Photos ✓"))
-                    try? FileManager.default.removeItem(at: url)
-                    for i in self.jobs.indices where self.jobs[i].resultURL == url {
-                        self.jobs[i].resultURL = nil
-                    }
-                }
-            } catch {
-                try? FileManager.default.removeItem(at: tempURL)
-                if updateMainProgress {
-                    self.errorMessage = String(localized: "Couldn't save to Photos")
-                        + ": \(error.localizedDescription)"
-                }
+            savedToPhotos = true
+            progress = .succeeded(message: String(localized: "Saved to Photos ✓"))
+            try? FileManager.default.removeItem(at: url)
+            for i in jobs.indices where jobs[i].resultURL == url {
+                jobs[i].resultURL = nil
             }
         }
     }
+
+    /// Copies a file into Photos. Returns a message when that fails.
+    private static func addToPhotos(_ url: URL) async -> String? {
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("minamise-\(UUID().uuidString.prefix(8)).\(url.pathExtension)")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+        do {
+            try FileManager.default.copyItem(at: url, to: tempURL)
+        } catch {
+            return String(localized: "Couldn't stage file for Photos") + ": \(error.localizedDescription)"
+        }
+
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else {
+            return String(localized: "Photos access denied. Allow access in Settings → Privacy.")
+        }
+
+        let isVideo = ["mp4", "mov", "m4v"].contains(tempURL.pathExtension.lowercased())
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetCreationRequest.forAsset()
+                    .addResource(with: isVideo ? .video : .photo, fileURL: tempURL, options: nil)
+            }
+            return nil
+        } catch {
+            return String(localized: "Couldn't save to Photos") + ": \(error.localizedDescription)"
+        }
+    }
+
 #if DEBUG
     /// Seeds a demo image job for screenshots/UI tests (`-UI_TEST_DEMO_JOB`).
     func seedDemoJobForUITesting() {

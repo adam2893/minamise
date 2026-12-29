@@ -299,7 +299,7 @@
 "Newest first" = "Сначала новые";
 "After Saving" = "После сохранения";
 "Delete originals after saving" = "Удалить оригиналы после сохранения";
-"The result wasn't smaller, so the original was kept." = "Результат не стал меньше, поэтому оригинал сохранён.";
+"The result saved too little space, so the original was kept." = "Результат сэкономил слишком мало места, поэтому оригинал сохранён.";
 "selected" = "выбрано";
 "not selected" = "не выбрано";
 "Photos access is required to scan your library." = "Для сканирования медиатеки требуется доступ к «Фото».";
@@ -346,3 +346,4 @@
 "Drag to compare" = "Перетащите для сравнения";
 "Scan Now" = "Сканировать сейчас";
 "Scan Again" = "Сканировать снова";
+"Live Photos are saved as still photos. Their originals are never deleted." = "Live Photos сохраняются как обычные фото. Их оригиналы никогда не удаляются.";

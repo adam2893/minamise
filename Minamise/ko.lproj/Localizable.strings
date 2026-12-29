@@ -299,7 +299,7 @@
 "Newest first" = "최신순";
 "After Saving" = "저장 후";
 "Delete originals after saving" = "저장 후 원본 삭제";
-"The result wasn't smaller, so the original was kept." = "결과가 더 작지 않아 원본을 유지했습니다.";
+"The result saved too little space, so the original was kept." = "절약되는 공간이 너무 적어 원본을 유지했습니다.";
 "selected" = "선택됨";
 "not selected" = "선택 안 됨";
 "Photos access is required to scan your library." = "보관함을 스캔하려면 사진 접근 권한이 필요합니다.";
@@ -346,3 +346,4 @@
 "Drag to compare" = "드래그하여 비교";
 "Scan Now" = "지금 스캔";
 "Scan Again" = "다시 스캔";
+"Live Photos are saved as still photos. Their originals are never deleted." = "라이브 포토는 정지 사진으로 저장됩니다. 원본은 절대 삭제되지 않습니다.";

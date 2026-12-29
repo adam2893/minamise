@@ -299,7 +299,7 @@
 "Newest first" = "新しい順";
 "After Saving" = "保存後";
 "Delete originals after saving" = "保存後に元の項目を削除";
-"The result wasn't smaller, so the original was kept." = "結果が小さくならなかったため、元の項目を残しました。";
+"The result saved too little space, so the original was kept." = "節約できる容量が少なすぎるため、オリジナルを残しました。";
 "selected" = "選択済み";
 "not selected" = "未選択";
 "Photos access is required to scan your library." = "ライブラリをスキャンするには写真へのアクセスが必要です。";
@@ -346,3 +346,4 @@
 "Drag to compare" = "ドラッグして比較";
 "Scan Now" = "今すぐスキャン";
 "Scan Again" = "再スキャン";
+"Live Photos are saved as still photos. Their originals are never deleted." = "ライブフォトは静止画として保存されます。オリジナルが削除されることはありません。";

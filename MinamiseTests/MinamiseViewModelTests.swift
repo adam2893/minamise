@@ -70,6 +70,63 @@ final class MinamiseViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.profileKind, .convertToJPEG)
     }
 
+    private func waitUntilIdle(_ viewModel: MinamiseViewModel) async throws {
+        for _ in 0..<500 where viewModel.isEncoding {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(viewModel.isEncoding)
+    }
+
+    func testQueueStaysLockedUntilCancelledRunEnds() async throws {
+        let viewModel = MinamiseViewModel()
+        viewModel.jobs = [
+            BatchJob(sourceURL: try tempFile("a.jpg")),
+            BatchJob(sourceURL: try tempFile("b.jpg")),
+        ]
+        viewModel.profileKind = .convertToHEIC
+        viewModel.startEncoding()
+        XCTAssertTrue(viewModel.isEncoding)
+        for _ in 0..<3 { await Task.yield() }
+
+        viewModel.cancelEncoding()
+        viewModel.clearJobs()
+        XCTAssertFalse(viewModel.canStart)
+        XCTAssertEqual(viewModel.jobs.count, 2)
+
+        try await waitUntilIdle(viewModel)
+        XCTAssertEqual(viewModel.progress.phase, .cancelled)
+        XCTAssertTrue(viewModel.canStart)
+        viewModel.clearJobs()
+        XCTAssertTrue(viewModel.jobs.isEmpty)
+    }
+
+    func testBatchReportsFailedPhotosSave() async throws {
+        let saved = UserDefaults.standard.string(forKey: SaveDestination.storageKey)
+        defer { UserDefaults.standard.set(saved, forKey: SaveDestination.storageKey) }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image {
+            $0.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        let viewModel = MinamiseViewModel()
+        viewModel.saveDestination = .photos
+        viewModel.photosSaver = { _ in "no space" }
+        for name in ["a.jpg", "b.jpg"] {
+            let url = try tempFile(name)
+            try XCTUnwrap(image.jpegData(compressionQuality: 0.9)).write(to: url)
+            viewModel.jobs.append(BatchJob(sourceURL: url))
+        }
+        viewModel.profileKind = .convertToHEIC
+        viewModel.startEncoding()
+        try await waitUntilIdle(viewModel)
+
+        XCTAssertEqual(viewModel.errorMessage, "no space")
+        for job in viewModel.jobs {
+            XCTAssertEqual(job.errorMessage, "no space")
+            let result = try XCTUnwrap(job.resultURL, "result must stay available")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: result.path))
+            try? FileManager.default.removeItem(at: result)
+        }
+    }
+
     func testCleanupKeepsFreshImportOfAnOldFile() async throws {
         let old = try tempFile("old.mp4")
         try FileManager.default.setAttributes(

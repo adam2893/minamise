@@ -299,7 +299,7 @@
 "Newest first" = "ใหม่ที่สุดก่อน";
 "After Saving" = "หลังบันทึก";
 "Delete originals after saving" = "ลบต้นฉบับหลังบันทึก";
-"The result wasn't smaller, so the original was kept." = "ผลลัพธ์ไม่ได้เล็กลง จึงเก็บต้นฉบับไว้";
+"The result saved too little space, so the original was kept." = "ผลลัพธ์ประหยัดพื้นที่ได้น้อยเกินไป จึงเก็บต้นฉบับไว้";
 "selected" = "เลือกแล้ว";
 "not selected" = "ไม่ได้เลือก";
 "Photos access is required to scan your library." = "ต้องเข้าถึงรูปภาพเพื่อสแกนคลังภาพ";
@@ -346,3 +346,4 @@
 "Drag to compare" = "ลากเพื่อเปรียบเทียบ";
 "Scan Now" = "สแกนตอนนี้";
 "Scan Again" = "สแกนอีกครั้ง";
+"Live Photos are saved as still photos. Their originals are never deleted." = "ไลฟ์โฟโต้จะถูกบันทึกเป็นภาพนิ่ง และต้นฉบับจะไม่ถูกลบ";
